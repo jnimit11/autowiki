@@ -34,41 +34,50 @@
 }
 
 /* Markdown prose styles aligned to AutoWiki design tokens */
+.autowiki-prose {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: break-word;
+}
 .autowiki-prose h1 {
-  @apply font-display text-display-md-mobile md:text-display-md text-on-surface mt-lg mb-sm;
+  @apply font-display text-display-md-mobile md:text-display-md text-on-surface mt-lg mb-sm break-words;
 }
 .autowiki-prose h2 {
-  @apply font-headline text-headline-md text-on-surface mt-lg mb-sm;
+  @apply font-headline text-headline-md text-on-surface mt-lg mb-sm break-words;
 }
 .autowiki-prose h3 {
-  @apply font-title text-title-md text-on-surface mt-md mb-xs;
+  @apply font-title text-title-md text-on-surface mt-md mb-xs break-words;
 }
 .autowiki-prose h4 {
-  @apply font-label text-label-lg text-on-surface mt-md mb-xs;
+  @apply font-label text-label-lg text-on-surface mt-md mb-xs break-words;
 }
 .autowiki-prose hr {
   @apply border-0 border-t border-border my-lg;
 }
 .autowiki-prose p {
-  @apply font-body text-body-md text-on-surface leading-relaxed mb-sm;
+  @apply font-body text-body-md text-on-surface leading-relaxed mb-sm break-words;
 }
 .autowiki-prose ul {
-  @apply list-disc pl-lg space-y-xs mb-sm font-body text-body-md text-on-surface;
+  @apply list-disc pl-lg space-y-xs mb-sm font-body text-body-md text-on-surface break-words;
 }
 .autowiki-prose ol {
-  @apply list-decimal pl-lg space-y-xs mb-sm font-body text-body-md text-on-surface;
+  @apply list-decimal pl-lg space-y-xs mb-sm font-body text-body-md text-on-surface break-words;
 }
 .autowiki-prose code {
   @apply font-code text-code-sm bg-surface-secondary px-xs py-0.5 rounded-sm text-on-surface;
+  overflow-wrap: anywhere;
 }
 .autowiki-prose pre {
-  @apply bg-surface-secondary/50 border border-border rounded-md p-md overflow-x-auto mb-md;
+  @apply bg-surface-secondary/50 border border-border rounded-md p-md max-w-full overflow-x-auto mb-md;
 }
 .autowiki-prose pre code {
   @apply bg-transparent p-0 text-code-sm;
+  overflow-wrap: normal;
+  white-space: pre;
 }
 .autowiki-prose a {
   @apply text-primary underline decoration-border underline-offset-4 hover:decoration-primary;
+  overflow-wrap: anywhere;
 }
 .autowiki-prose blockquote {
   @apply bg-surface-secondary border border-border rounded-md p-md text-body-sm text-text-secondary mb-md;

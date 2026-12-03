@@ -29,7 +29,7 @@ export function MarkdownRenderer({ content, className = "" }) {
     };
 
   return (
-    <div className={`autowiki-prose ${className}`}>
+    <div className={`autowiki-prose min-w-0 w-full max-w-full ${className}`.trim()}>
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         components={{
@@ -38,7 +38,7 @@ export function MarkdownRenderer({ content, className = "" }) {
           h3: renderHeading("h3"),
           h4: renderHeading("h4"),
           table: ({ node, children, ...props }) => (
-            <div className="overflow-x-auto mb-md">
+            <div className="max-w-full overflow-x-auto mb-md">
               <table {...props}>{children}</table>
             </div>
           ),

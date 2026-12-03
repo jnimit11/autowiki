@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { consumePostAuthRedirect, useAuth } from "../context/AuthContext";
+import { sanitizePostAuthRedirect } from "../utils/authRedirect";
 import { MarketingNavbar } from "../components/layout/MarketingNavbar";
 import { MarketingFooter } from "../components/layout/MarketingFooter";
 import { Button, Card, Icon, SearchInput, StatusBadge } from "../components/ui";
@@ -107,10 +108,9 @@ export function LandingPage() {
     }
   }, [isAuthenticated, navigate]);
 
-  const intendedDestination =
-    typeof location.state?.from === "string" && location.state.from.startsWith("/")
-      ? location.state.from
-      : "/dashboard";
+  const intendedDestination = sanitizePostAuthRedirect(location.state?.from, {
+    fallback: "/dashboard",
+  });
 
   const handleConnectGitHub = () => {
     if (isAuthenticated) {

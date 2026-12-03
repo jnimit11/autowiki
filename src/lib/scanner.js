@@ -88,54 +88,111 @@ const MAX_FILE_BYTES = 100 * 1024;
 const MAX_FILES_PER_REPO = 120;
 const BLOB_CONCURRENCY = 10;
 
+const GITHUB_OWNER_REGEX = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$/;
+const GITHUB_REPO_REGEX = /^(?!\.{1,2}$)[A-Za-z0-9._-]{1,100}$/;
+const ALLOWED_GITHUB_HOSTS = new Set(["github.com", "www.github.com"]);
+
+function validateBranchName(branch) {
+    if (
+        branch.length > 255 ||
+        branch.startsWith("/") ||
+        branch.endsWith("/") ||
+        branch.startsWith("-") ||
+        branch.endsWith(".lock") ||
+        branch.includes("..") ||
+        branch.includes("//") ||
+        branch.includes("@{") ||
+        /[\x00-\x20\x7f~^:?*[\\]/.test(branch)
+    ) {
+        throw new Error("Invalid Git branch name.");
+    }
+    return branch;
+}
+
+function validateOwnerAndRepo(owner, repo) {
+    if (!GITHUB_OWNER_REGEX.test(owner) || !GITHUB_REPO_REGEX.test(repo)) {
+        throw new Error(
+            "Invalid GitHub repository owner or name."
+        );
+    }
+    return { owner, repo, fullName: `${owner}/${repo}` };
+}
+
 /**
- * Parses `{ fullName }`, `{ owner, repo }`, or `{ repoUrl }` into `{ owner, repo, fullName }`.
+ * Parses and strictly validates `{ fullName }`, `{ owner, repo }`, or `{ repoUrl }`
+ * (github.com / www.github.com only) into `{ owner, repo, fullName, branch? }`.
  */
 export function parseRepoIdentifier(input = {}) {
-    const branch =
-        typeof input.branch === "string" && input.branch.trim()
-            ? input.branch.trim()
-            : undefined;
+    let branch;
+    if (input.branch !== undefined && input.branch !== null) {
+        if (typeof input.branch !== "string") {
+            throw new Error("Invalid Git branch name.");
+        }
+        const trimmedBranch = input.branch.trim();
+        if (trimmedBranch) {
+            branch = validateBranchName(trimmedBranch);
+        }
+    }
 
     const candidateFull = input.fullName || input.repoFullName;
-    if (typeof candidateFull === "string" && candidateFull.includes("/")) {
-        const parts = candidateFull.trim().replace(/\.git$/, "").split("/");
-        if (parts.length === 2 && parts[0] && parts[1]) {
-            return {
-                owner: parts[0],
-                repo: parts[1],
-                fullName: `${parts[0]}/${parts[1]}`,
-                branch,
-            };
+    if (typeof candidateFull === "string" && candidateFull.trim()) {
+        const cleaned = candidateFull.trim().replace(/\.git$/i, "");
+        const parts = cleaned.split("/");
+        if (parts.length !== 2) {
+            throw new Error(
+                'Provide `fullName` ("owner/repo"), `owner` + `repo`, or a valid `repoUrl`.'
+            );
         }
+        const validated = validateOwnerAndRepo(parts[0], parts[1]);
+        return { ...validated, branch };
     }
 
     if (typeof input.owner === "string" && typeof input.repo === "string") {
         const owner = input.owner.trim();
-        const repo = input.repo.trim().replace(/\.git$/, "");
+        const repo = input.repo.trim().replace(/\.git$/i, "");
         if (owner && repo) {
-            return { owner, repo, fullName: `${owner}/${repo}`, branch };
+            const validated = validateOwnerAndRepo(owner, repo);
+            return { ...validated, branch };
         }
     }
 
     if (typeof input.repoUrl === "string" && input.repoUrl.trim()) {
+        let parsed;
         try {
-            const parsed = new URL(input.repoUrl.trim());
-            const parts = parsed.pathname
-                .replace(/^\/+|\/+$/g, "")
-                .replace(/\.git$/, "")
-                .split("/");
-            if (parts.length >= 2 && parts[0] && parts[1]) {
-                return {
-                    owner: parts[0],
-                    repo: parts[1],
-                    fullName: `${parts[0]}/${parts[1]}`,
-                    branch,
-                };
-            }
+            parsed = new URL(input.repoUrl.trim());
         } catch {
-            // Fall through to validation error below.
+            throw new Error("Invalid GitHub repository URL.");
         }
+
+        if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+            throw new Error("Repository URL must use https or http protocol.");
+        }
+        if (parsed.username || parsed.password) {
+            throw new Error("Repository URL must not contain embedded credentials.");
+        }
+        if (!ALLOWED_GITHUB_HOSTS.has(parsed.hostname.toLowerCase()) || parsed.port) {
+            throw new Error(
+                "Repository URL must point to github.com or www.github.com."
+            );
+        }
+        if (parsed.search || parsed.hash) {
+            throw new Error(
+                "Repository URL must not include query parameters or URL fragments."
+            );
+        }
+
+        const pathOnly = parsed.pathname.replace(/^\/+|\/+$/g, "");
+        const parts = pathOnly.split("/");
+        if (parts.length !== 2) {
+            throw new Error(
+                "Repository URL must point directly to a GitHub repository (github.com/owner/repo)."
+            );
+        }
+
+        const owner = parts[0];
+        const repo = parts[1].replace(/\.git$/i, "");
+        const validated = validateOwnerAndRepo(owner, repo);
+        return { ...validated, branch };
     }
 
     throw new Error(

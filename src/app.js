@@ -1,0 +1,58 @@
+import express from "express";
+import cors from "cors";
+import cookieParser from "cookie-parser";
+import { serve } from "inngest/express";
+import { inngest, functions } from "./inngest/index.js";
+import {
+    assertProductionInngestConfig,
+    createCorsOptions,
+    createErrorHandler,
+    createSecurityHeadersMiddleware,
+    resolveFrontendCorsOrigin,
+    resolveJsonBodyLimit,
+} from "./lib/security.js";
+import authRouter from "./routes/auth.js";
+import githubRouter from "./routes/github.js";
+import reposRouter from "./routes/repos.js";
+import webhooksRouter from "./routes/webhooks.js";
+
+/**
+ * Builds the configured Express application with fail-fast production guards,
+ * Helmet security headers, strict single-origin CORS, raw webhook body parsing
+ * ahead of express.json, explicit payload size limits, and sanitized error handling.
+ */
+export function createApp({
+    env = process.env,
+    inngestHandler = serve({ client: inngest, functions }),
+    webhooksHandler = webhooksRouter,
+    authHandler = authRouter,
+    githubHandler = githubRouter,
+    reposHandler = reposRouter,
+} = {}) {
+    assertProductionInngestConfig(env);
+    const allowedOrigin = resolveFrontendCorsOrigin(env);
+    const jsonBodyLimit = resolveJsonBodyLimit(env);
+
+    const app = express();
+    app.disable("x-powered-by");
+
+    app.use(createSecurityHeadersMiddleware({ allowedOrigin, env }));
+    app.use(cors(createCorsOptions(allowedOrigin)));
+    app.use(cookieParser());
+
+    // Mount webhooks before express.json() so HMAC verification receives raw request bytes.
+    app.use("/api/webhooks", webhooksHandler);
+    app.use(express.json({ limit: jsonBodyLimit }));
+
+    app.use("/api/inngest", inngestHandler);
+    app.use("/api/auth", authHandler);
+    app.use("/api/github", githubHandler);
+    app.use("/api/repos", reposHandler);
+
+    app.get("/", (_req, res) => {
+        res.json({ ok: true, service: "autowiki-api" });
+    });
+
+    app.use(createErrorHandler());
+    return app;
+}

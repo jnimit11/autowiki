@@ -7,6 +7,10 @@ import {
   useState,
 } from "react";
 import { ApiError, authApi } from "../services/api";
+import {
+  isSafePostAuthRedirect,
+  sanitizePostAuthRedirect,
+} from "../utils/authRedirect";
 
 const AuthContext = createContext(null);
 const POST_AUTH_REDIRECT_KEY = "autowiki_post_auth_redirect";
@@ -16,7 +20,7 @@ export function consumePostAuthRedirect() {
     const target = sessionStorage.getItem(POST_AUTH_REDIRECT_KEY);
     if (target) {
       sessionStorage.removeItem(POST_AUTH_REDIRECT_KEY);
-      return target.startsWith("/") ? target : "/dashboard";
+      return sanitizePostAuthRedirect(target, { fallback: "/dashboard" });
     }
   } catch {
     // Ignore storage access errors.
@@ -69,8 +73,11 @@ export function AuthProvider({ children }) {
 
   const loginWithGitHub = useCallback((redirectTo = "/dashboard") => {
     try {
-      if (redirectTo && redirectTo.startsWith("/")) {
-        sessionStorage.setItem(POST_AUTH_REDIRECT_KEY, redirectTo);
+      if (isSafePostAuthRedirect(redirectTo)) {
+        sessionStorage.setItem(
+          POST_AUTH_REDIRECT_KEY,
+          sanitizePostAuthRedirect(redirectTo, { fallback: "/dashboard" })
+        );
       }
     } catch {
       // Ignore storage access errors.

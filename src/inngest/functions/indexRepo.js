@@ -1,66 +1,72 @@
-import { NonRetriableError, RetryAfterError } from "inngest";
+import { NonRetriableError } from "inngest";
 import { inngest } from "../client.js";
 import { INNGEST_EVENTS } from "../events.js";
-import { prisma } from "../../lib/prisma.js";
-import { decryptText } from "../../lib/crypto.js";
-import { clearPineconeNamespace, getPineconeVectorStore } from "../../lib/ai.js";
+import { prisma as defaultPrisma } from "../../lib/prisma.js";
+import { decryptText as defaultDecryptText } from "../../lib/crypto.js";
 import {
-    scanRepositoryFiles,
-    splitRepoFilesIntoDocuments,
+    clearPineconeNamespace as defaultClearPineconeNamespace,
+    getEmbeddings as defaultGetEmbeddings,
+    getPineconeVectorStore as defaultGetPineconeVectorStore,
+} from "../../lib/ai.js";
+import {
+    EmbeddingValidationError,
+    getEmbeddingBatchSize as defaultGetEmbeddingBatchSize,
+    getEmbeddingConcurrency as defaultGetEmbeddingConcurrency,
+    getExpectedEmbeddingDimension as defaultGetExpectedEmbeddingDimension,
+    isPermanentGeminiError,
+    maybeWrapRateLimitError,
+    replaceNamespaceDocuments as defaultReplaceNamespaceDocuments,
+} from "../../lib/embeddings.js";
+import {
+    scanRepositoryFiles as defaultScanRepositoryFiles,
+    splitRepoFilesIntoDocuments as defaultSplitRepoFilesIntoDocuments,
 } from "../../lib/scanner.js";
-import { generateRepositoryWikiPages } from "../../lib/rag.js";
+import { generateRepositoryWikiPages as defaultGenerateRepositoryWikiPages } from "../../lib/rag.js";
 
-function maybeWrapRateLimitError(error) {
-    const status = error?.status;
-    if (status === 403 || status === 429) {
-        const retryAfterHeader = error?.response?.headers?.["retry-after"];
-        const resetHeader = error?.response?.headers?.["x-ratelimit-reset"];
+export function createIndexRepoFailureHandler({ prisma = defaultPrisma } = {}) {
+    return async ({ event, error }) => {
+        const repositoryId = event?.data?.event?.data?.repositoryId;
+        if (!repositoryId) return;
 
-        if (retryAfterHeader) {
-            const seconds = Number(retryAfterHeader);
-            if (Number.isFinite(seconds) && seconds > 0) {
-                throw new RetryAfterError(error.message, `${seconds}s`);
-            }
-        }
+        const message =
+            error?.message ||
+            event?.data?.error?.message ||
+            "Repository indexing failed.";
 
-        if (resetHeader) {
-            const resetAt = new Date(Number(resetHeader) * 1000);
-            if (!Number.isNaN(resetAt.getTime()) && resetAt > new Date()) {
-                throw new RetryAfterError(error.message, resetAt);
-            }
-        }
-    }
+        await prisma.repository.updateMany({
+            where: { id: repositoryId },
+            data: {
+                status: "FAILED",
+                errorMessage: String(message).slice(0, 1000),
+            },
+        });
+    };
 }
 
-export const indexRepo = inngest.createFunction(
-    {
-        id: "index-repository",
-        name: "Index Repository",
-        triggers: [{ event: INNGEST_EVENTS.REPO_INDEX_REQUESTED }],
-        retries: 3,
-        concurrency: {
-            limit: 1,
-            key: "event.data.repositoryId",
-        },
-        onFailure: async ({ event, error }) => {
-            const repositoryId = event?.data?.event?.data?.repositoryId;
-            if (!repositoryId) return;
+export function createIndexRepoHandler(overrides = {}) {
+    const prisma = overrides.prisma ?? defaultPrisma;
+    const decryptText = overrides.decryptText ?? defaultDecryptText;
+    const scanRepositoryFiles =
+        overrides.scanRepositoryFiles ?? defaultScanRepositoryFiles;
+    const splitRepoFilesIntoDocuments =
+        overrides.splitRepoFilesIntoDocuments ?? defaultSplitRepoFilesIntoDocuments;
+    const getEmbeddings = overrides.getEmbeddings ?? defaultGetEmbeddings;
+    const getPineconeVectorStore =
+        overrides.getPineconeVectorStore ?? defaultGetPineconeVectorStore;
+    const replaceNamespaceDocuments =
+        overrides.replaceNamespaceDocuments ?? defaultReplaceNamespaceDocuments;
+    const clearPineconeNamespace =
+        overrides.clearPineconeNamespace ?? defaultClearPineconeNamespace;
+    const generateRepositoryWikiPages =
+        overrides.generateRepositoryWikiPages ?? defaultGenerateRepositoryWikiPages;
+    const getExpectedEmbeddingDimension =
+        overrides.getExpectedEmbeddingDimension ?? defaultGetExpectedEmbeddingDimension;
+    const getEmbeddingBatchSize =
+        overrides.getEmbeddingBatchSize ?? defaultGetEmbeddingBatchSize;
+    const getEmbeddingConcurrency =
+        overrides.getEmbeddingConcurrency ?? defaultGetEmbeddingConcurrency;
 
-            const message =
-                error?.message ||
-                event?.data?.error?.message ||
-                "Repository indexing failed.";
-
-            await prisma.repository.updateMany({
-                where: { id: repositoryId },
-                data: {
-                    status: "FAILED",
-                    errorMessage: String(message).slice(0, 1000),
-                },
-            });
-        },
-    },
-    async ({ event, step, logger }) => {
+    return async ({ event, step, logger }) => {
         const { repositoryId, userId } = event.data || {};
         if (!repositoryId || !userId) {
             throw new NonRetriableError("repositoryId and userId are required.");
@@ -103,12 +109,12 @@ export const indexRepo = inngest.createFunction(
             };
         });
 
-        logger.info("Scanning & embedding repository", {
+        logger?.info?.("Scanning & embedding repository", {
             repositoryId: repoContext.id,
             fullName: repoContext.fullName,
         });
 
-        const summary = await step.run("scan-embed-and-generate-wiki", async () => {
+        const scanAndEmbedSummary = await step.run("scan-and-embed-repository", async () => {
             const user = await prisma.user.findUnique({
                 where: { id: userId },
                 select: { githubAccessToken: true },
@@ -135,24 +141,82 @@ export const indexRepo = inngest.createFunction(
                 throw error;
             }
 
-            const documents = await splitRepoFilesIntoDocuments({
-                files: scanResult.files,
-                repoFullName: repoContext.fullName,
-                branch: scanResult.repoMeta.defaultBranch,
-            });
+            const scannedFiles = Array.isArray(scanResult?.files)
+                ? scanResult.files
+                : [];
+            const documents =
+                scannedFiles.length > 0
+                    ? await splitRepoFilesIntoDocuments({
+                          files: scannedFiles,
+                          repoFullName: repoContext.fullName,
+                          branch: scanResult.repoMeta?.defaultBranch || repoContext.defaultBranch,
+                      })
+                    : [];
 
-            await clearPineconeNamespace(repoContext.namespace);
-
-            if (documents.length > 0) {
-                const vectorStore = await getPineconeVectorStore(repoContext.namespace);
-                await vectorStore.addDocuments(documents);
+            // Reject empty scans before touching Pinecone, wiki generation, or READY status.
+            // Note: valid large repos with `truncated: true` and >0 files/documents proceed normally.
+            if (scannedFiles.length === 0 || documents.length === 0) {
+                const detail = scanResult?.truncated
+                    ? "No eligible source files were found (repository tree was truncated by GitHub and yielded zero indexable files)."
+                    : "No eligible source files or indexable content were found in this repository.";
+                throw new NonRetriableError(detail);
             }
 
-            const wikiPages = await generateRepositoryWikiPages({
-                repoFullName: repoContext.fullName,
-                branch: scanResult.repoMeta.defaultBranch,
-                files: scanResult.files,
-            });
+            const embeddings = getEmbeddings({ maxRetries: 0 });
+            const vectorStore = await getPineconeVectorStore(
+                repoContext.namespace,
+                embeddings
+            );
+
+            try {
+                await replaceNamespaceDocuments({
+                    documents,
+                    namespace: repoContext.namespace,
+                    embeddings,
+                    vectorStore,
+                    clearNamespace: clearPineconeNamespace,
+                    expectedDimension: getExpectedEmbeddingDimension(),
+                    batchSize: getEmbeddingBatchSize(),
+                    concurrency: getEmbeddingConcurrency(),
+                });
+            } catch (error) {
+                maybeWrapRateLimitError(error);
+                if (error instanceof EmbeddingValidationError || error?.isTransient === false) {
+                    throw new NonRetriableError(error.message);
+                }
+                throw error;
+            }
+
+            return {
+                fileCount: scannedFiles.length,
+                chunkCount: documents.length,
+                namespace: repoContext.namespace,
+                defaultBranch:
+                    scanResult.repoMeta?.defaultBranch || repoContext.defaultBranch,
+                commitSha: scanResult.repoMeta?.commitSha ?? null,
+                // Keep step state compact: wiki generator only reads paths + first 18 excerpts.
+                wikiFiles: scannedFiles.map((file, idx) => ({
+                    path: file.path,
+                    content: idx < 18 ? String(file.content ?? "").slice(0, 2800) : "",
+                })),
+            };
+        });
+
+        const wikiSummary = await step.run("generate-and-save-wiki", async () => {
+            let wikiPages;
+            try {
+                wikiPages = await generateRepositoryWikiPages({
+                    repoFullName: repoContext.fullName,
+                    branch: scanAndEmbedSummary.defaultBranch,
+                    files: scanAndEmbedSummary.wikiFiles,
+                });
+            } catch (error) {
+                maybeWrapRateLimitError(error);
+                if (isPermanentGeminiError(error)) {
+                    throw new NonRetriableError(error.message);
+                }
+                throw error;
+            }
 
             if (wikiPages.length > 0) {
                 const generatedSlugs = wikiPages.map((page) => page.slug);
@@ -191,12 +255,7 @@ export const indexRepo = inngest.createFunction(
             }
 
             return {
-                fileCount: scanResult.files.length,
-                chunkCount: documents.length,
                 wikiPageCount: wikiPages.length,
-                namespace: repoContext.namespace,
-                defaultBranch: scanResult.repoMeta.defaultBranch,
-                commitSha: scanResult.repoMeta.commitSha,
             };
         });
 
@@ -205,11 +264,11 @@ export const indexRepo = inngest.createFunction(
                 where: { id: repoContext.id },
                 data: {
                     status: "READY",
-                    defaultBranch: summary.defaultBranch,
-                    pineconeNamespace: summary.namespace,
-                    fileCount: summary.fileCount,
-                    chunkCount: summary.chunkCount,
-                    lastCommitSha: summary.commitSha,
+                    defaultBranch: scanAndEmbedSummary.defaultBranch,
+                    pineconeNamespace: scanAndEmbedSummary.namespace,
+                    fileCount: scanAndEmbedSummary.fileCount,
+                    chunkCount: scanAndEmbedSummary.chunkCount,
+                    lastCommitSha: scanAndEmbedSummary.commitSha,
                     errorMessage: null,
                     lastIndexedAt: new Date(),
                 },
@@ -219,7 +278,27 @@ export const indexRepo = inngest.createFunction(
         return {
             repositoryId: repoContext.id,
             fullName: repoContext.fullName,
-            ...summary,
+            fileCount: scanAndEmbedSummary.fileCount,
+            chunkCount: scanAndEmbedSummary.chunkCount,
+            wikiPageCount: wikiSummary.wikiPageCount,
+            namespace: scanAndEmbedSummary.namespace,
+            defaultBranch: scanAndEmbedSummary.defaultBranch,
+            commitSha: scanAndEmbedSummary.commitSha,
         };
-    }
+    };
+}
+
+export const indexRepo = inngest.createFunction(
+    {
+        id: "index-repository",
+        name: "Index Repository",
+        triggers: [{ event: INNGEST_EVENTS.REPO_INDEX_REQUESTED }],
+        retries: 3,
+        concurrency: {
+            limit: 1,
+            key: "event.data.repositoryId",
+        },
+        onFailure: createIndexRepoFailureHandler(),
+    },
+    createIndexRepoHandler()
 );

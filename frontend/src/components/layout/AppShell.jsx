@@ -372,24 +372,24 @@ export function AppShell({
       </aside>
 
       {/* Main Area */}
-      <div className="flex-1 min-w-0 flex flex-col">
+      <div className="flex-1 min-w-0 w-full flex flex-col">
         {(breadcrumbs.length > 0 || headerActions) && (
           <header className="w-full bg-surface border-b border-border px-md md:px-xl py-sm flex flex-wrap items-center justify-between gap-md">
-            <nav aria-label="Breadcrumb" className="flex items-center gap-xs font-body text-body-sm text-text-secondary">
+            <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-xs min-w-0 max-w-full font-body text-body-sm text-text-secondary">
               {breadcrumbs.map((crumb, idx) => (
-                <span key={crumb.label} className="inline-flex items-center gap-xs">
+                <span key={crumb.label} className="inline-flex items-center gap-xs min-w-0 max-w-full">
                   {idx > 0 && <span aria-hidden="true">/</span>}
                   {crumb.to ? (
                     <Link
                       to={crumb.to}
-                      className={`hover:text-on-surface transition-colors ${
+                      className={`hover:text-on-surface transition-colors break-words ${
                         crumb.mono ? "font-code text-code-sm" : ""
                       }`}
                     >
                       {crumb.label}
                     </Link>
                   ) : (
-                    <span className="text-on-surface font-label text-label-md">
+                    <span className="text-on-surface font-label text-label-md break-words">
                       {crumb.label}
                     </span>
                   )}
@@ -398,12 +398,12 @@ export function AppShell({
             </nav>
 
             {headerActions && (
-              <div className="flex flex-wrap items-center gap-sm">{headerActions}</div>
+              <div className="flex flex-wrap items-center gap-sm max-w-full">{headerActions}</div>
             )}
           </header>
         )}
 
-        <main className="flex-1 min-w-0 flex flex-col">{children}</main>
+        <main className="flex-1 min-w-0 w-full flex flex-col">{children}</main>
       </div>
 
       {rightPanel}

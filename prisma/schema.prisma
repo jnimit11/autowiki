@@ -18,6 +18,11 @@ enum ChatRole {
   ASSISTANT
 }
 
+enum WebhookDeliveryStatus {
+  PROCESSING
+  COMPLETED
+}
+
 model User {
   id                String        @id @default(cuid())
   githubId          Int           @unique
@@ -109,4 +114,18 @@ model ChatMessage {
   createdAt     DateTime    @default(now())
 
   @@index([chatSessionId, createdAt])
+}
+
+model WebhookDelivery {
+  deliveryId          String                @id
+  eventName           String
+  status              WebhookDeliveryStatus @default(PROCESSING)
+  processingStartedAt DateTime              @default(now())
+  completedAt         DateTime?
+  expiresAt           DateTime
+  receivedAt          DateTime              @default(now())
+  updatedAt           DateTime              @updatedAt
+
+  @@index([expiresAt])
+  @@index([status, processingStartedAt])
 }

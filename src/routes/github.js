@@ -3,10 +3,12 @@ import { prisma } from "../lib/prisma.js";
 import { decryptText } from "../lib/crypto.js";
 import { listUserRepositories } from "../lib/github.js";
 import { requireAuth } from "../middleware/auth.js";
+import { createGithubRateLimiter } from "../lib/rateLimit.js";
 
 const router = Router();
+const githubRateLimiter = createGithubRateLimiter();
 
-router.get("/repos", requireAuth, async (req, res, next) => {
+router.get("/repos", requireAuth, githubRateLimiter, async (req, res, next) => {
     try {
         const record = await prisma.user.findUnique({
             where: { id: req.user.id },

@@ -624,10 +624,10 @@ export function WikiDocumentationPage() {
           </Card>
         ) : (
           <>
-            <article id="top" className="flex-1 min-w-0 max-w-3xl flex flex-col gap-xl">
-              <header className="pb-lg border-b border-border flex flex-col gap-sm">
+            <article id="top" className="flex-1 min-w-0 w-full max-w-3xl flex flex-col gap-xl">
+              <header className="pb-lg border-b border-border flex flex-col gap-sm min-w-0">
                 <div className="flex flex-wrap items-center justify-between gap-sm">
-                  <div className="flex flex-wrap items-center gap-sm font-label text-label-sm uppercase text-text-secondary">
+                  <div className="flex flex-wrap items-center gap-sm min-w-0 font-label text-label-sm uppercase text-text-secondary">
                     <span className="inline-flex items-center gap-xs text-primary">
                       <Icon name="auto_awesome" className="text-[15px]" />
                       AI-GENERATED WIKI
@@ -647,7 +647,7 @@ export function WikiDocumentationPage() {
                   </div>
 
                   {/* Unsupported standalone management controls clearly disabled */}
-                  <div className="flex items-center gap-xs">
+                  <div className="flex flex-wrap items-center gap-xs shrink-0 max-w-full">
                     <Button
                       variant="secondary"
                       size="xs"
@@ -669,7 +669,7 @@ export function WikiDocumentationPage() {
                   </div>
                 </div>
 
-                <h1 className="font-display text-display-md-mobile md:text-display-md text-on-surface">
+                <h1 className="font-display text-display-md-mobile md:text-display-md text-on-surface break-words">
                   {activePage.title}
                 </h1>
 
@@ -733,12 +733,12 @@ export function WikiDocumentationPage() {
                       <button
                         type="button"
                         onClick={() => selectPage(prevPage.slug)}
-                        className="bg-surface border border-border rounded-md p-md hover:border-sage transition-colors flex flex-col items-start text-left gap-xs"
+                        className="min-w-0 w-full bg-surface border border-border rounded-md p-md hover:border-sage transition-colors flex flex-col items-start text-left gap-xs"
                       >
                         <span className="font-label text-label-sm uppercase text-text-secondary">
                           PREVIOUS
                         </span>
-                        <span className="font-title text-title-md text-on-surface inline-flex items-center gap-xs">
+                        <span className="max-w-full font-title text-title-md text-on-surface inline-flex items-center gap-xs">
                           <Icon name="arrow_back" className="text-[16px] shrink-0" />
                           <span className="truncate">{prevPage.title}</span>
                         </span>
@@ -751,12 +751,12 @@ export function WikiDocumentationPage() {
                       <button
                         type="button"
                         onClick={() => selectPage(nextPage.slug)}
-                        className="bg-surface border border-border rounded-md p-md hover:border-sage transition-colors flex flex-col items-end text-right gap-xs"
+                        className="min-w-0 w-full bg-surface border border-border rounded-md p-md hover:border-sage transition-colors flex flex-col items-end text-right gap-xs"
                       >
                         <span className="font-label text-label-sm uppercase text-text-secondary">
                           NEXT
                         </span>
-                        <span className="font-title text-title-md text-on-surface inline-flex items-center gap-xs">
+                        <span className="max-w-full font-title text-title-md text-on-surface inline-flex items-center gap-xs">
                           <span className="truncate">{nextPage.title}</span>
                           <Icon name="arrow_forward" className="text-[16px] shrink-0" />
                         </span>

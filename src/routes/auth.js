@@ -17,8 +17,11 @@ import {
     SESSION_COOKIE_NAME,
     SESSION_TTL_MS,
 } from "../middleware/auth.js";
+import { createAuthRateLimiter } from "../lib/rateLimit.js";
+import { validateLogoutRequestOrigin } from "../lib/security.js";
 
 const router = Router();
+const authRateLimiter = createAuthRateLimiter();
 const OAUTH_STATE_COOKIE = "autowiki_oauth_state";
 
 function getStateCookieOptions() {
@@ -31,7 +34,7 @@ function getStateCookieOptions() {
     };
 }
 
-router.get("/github", (req, res, next) => {
+router.get("/github", authRateLimiter, (req, res, next) => {
     try {
         const oauthApp = getGitHubOAuthApp();
         const state = generateRandomToken(24);
@@ -52,7 +55,7 @@ router.get("/github", (req, res, next) => {
     }
 });
 
-router.get("/github/callback", async (req, res, next) => {
+router.get("/github/callback", authRateLimiter, async (req, res, next) => {
     const storedState = req.cookies?.[OAUTH_STATE_COOKIE];
     res.clearCookie(OAUTH_STATE_COOKIE, { path: "/api/auth" });
 
@@ -123,20 +126,32 @@ router.get("/me", requireAuth, (req, res) => {
     return res.json({ user: req.user });
 });
 
-router.post("/logout", async (req, res, next) => {
-    try {
-        const rawToken = req.cookies?.[SESSION_COOKIE_NAME];
-        if (rawToken) {
-            await prisma.session.deleteMany({
-                where: { tokenHash: hashToken(rawToken) },
-            });
+export function createLogoutHandler(deps = {}) {
+    const db = deps.prisma ?? prisma;
+    const getEnv = deps.getEnv ?? (() => process.env);
+
+    return async (req, res, next) => {
+        const originCheck = validateLogoutRequestOrigin(req, getEnv());
+        if (!originCheck.ok) {
+            return res.status(originCheck.status).json({ error: originCheck.error });
         }
 
-        res.clearCookie(SESSION_COOKIE_NAME, { path: "/" });
-        return res.json({ ok: true });
-    } catch (error) {
-        return next(error);
-    }
-});
+        try {
+            const rawToken = req.cookies?.[SESSION_COOKIE_NAME];
+            if (rawToken) {
+                await db.session.deleteMany({
+                    where: { tokenHash: hashToken(rawToken) },
+                });
+            }
+
+            res.clearCookie(SESSION_COOKIE_NAME, { path: "/" });
+            return res.json({ ok: true });
+        } catch (error) {
+            return next(error);
+        }
+    };
+}
+
+router.post("/logout", authRateLimiter, createLogoutHandler());
 
 export default router;
