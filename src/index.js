@@ -6,6 +6,7 @@ import { serve } from "inngest/express";
 import { inngest, functions } from "./inngest/index.js";
 import authRouter from "./routes/auth.js";
 import githubRouter from "./routes/github.js";
+import reposRouter from "./routes/repos.js";
 
 const app = express();
 const port = Number(process.env.PORT) || 3000;
@@ -22,6 +23,7 @@ app.use(express.json());
 app.use("/api/inngest", serve({ client: inngest, functions }));
 app.use("/api/auth", authRouter);
 app.use("/api/github", githubRouter);
+app.use("/api/repos", reposRouter);
 
 app.get("/", (req, res) => {
     res.send("Hello World!");

@@ -20,6 +20,11 @@
   },
   "homepage": "https://github.com/jnimit11/autowiki#readme",
   "dependencies": {
+    "@langchain/core": "^1.5.1",
+    "@langchain/google-genai": "^2.3.8",
+    "@langchain/pinecone": "^1.0.3",
+    "@langchain/textsplitters": "^1.0.2",
+    "@pinecone-database/pinecone": "^5.1.2",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "cookie-parser": "^1.4.7",
@@ -27,6 +32,7 @@
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
     "inngest": "^4.27.0",
+    "langchain": "^1.6.9",
     "nodemon": "^3.1.14",
     "octokit": "^5.0.7",
     "pg": "^8.23.1"

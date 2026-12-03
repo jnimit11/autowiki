@@ -49,11 +49,28 @@ model Repository {
   isPrivate         Boolean    @default(false)
   pineconeNamespace String?
   status            RepoStatus @default(PENDING)
+  fileCount         Int        @default(0)
+  chunkCount        Int        @default(0)
+  errorMessage      String?
   lastIndexedAt     DateTime?
   userId            String
   user              User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  wikiPages         WikiPage[]
   createdAt         DateTime   @default(now())
   updatedAt         DateTime   @updatedAt
 
   @@unique([userId, fullName])
+}
+
+model WikiPage {
+  id           String     @id @default(cuid())
+  slug         String
+  title        String
+  content      String
+  repositoryId String
+  repository   Repository @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@unique([repositoryId, slug])
 }
