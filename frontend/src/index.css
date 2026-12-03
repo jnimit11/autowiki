@@ -1,0 +1,78 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    background-color: #f5f7f3;
+    color: #202722;
+    font-family: "DM Sans", sans-serif;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+.material-symbols-outlined {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  line-height: 1 !important;
+  box-sizing: content-box;
+  overflow: hidden;
+  white-space: nowrap;
+  direction: ltr;
+  vertical-align: middle;
+}
+
+/* Markdown prose styles aligned to AutoWiki design tokens */
+.autowiki-prose h1 {
+  @apply font-display text-display-md-mobile md:text-display-md text-on-surface mt-lg mb-sm;
+}
+.autowiki-prose h2 {
+  @apply font-headline text-headline-md text-on-surface mt-lg mb-sm;
+}
+.autowiki-prose h3 {
+  @apply font-title text-title-md text-on-surface mt-md mb-xs;
+}
+.autowiki-prose p {
+  @apply font-body text-body-md text-on-surface leading-relaxed mb-sm;
+}
+.autowiki-prose ul {
+  @apply list-disc pl-lg space-y-xs mb-sm font-body text-body-md text-on-surface;
+}
+.autowiki-prose ol {
+  @apply list-decimal pl-lg space-y-xs mb-sm font-body text-body-md text-on-surface;
+}
+.autowiki-prose code {
+  @apply font-code text-code-sm bg-surface-secondary px-xs py-0.5 rounded-sm text-on-surface;
+}
+.autowiki-prose pre {
+  @apply bg-surface-secondary/50 border border-border rounded-md p-md overflow-x-auto mb-md;
+}
+.autowiki-prose pre code {
+  @apply bg-transparent p-0 text-code-sm;
+}
+.autowiki-prose a {
+  @apply text-primary underline decoration-border underline-offset-4 hover:decoration-primary;
+}
+.autowiki-prose blockquote {
+  @apply bg-surface-secondary border border-border rounded-md p-md text-body-sm text-text-secondary mb-md;
+}
+.autowiki-prose table {
+  @apply w-full text-left border-collapse border border-border rounded-md overflow-hidden mb-md;
+}
+.autowiki-prose th {
+  @apply px-md py-sm bg-surface-secondary/60 border-b border-border font-label text-label-sm uppercase text-text-secondary;
+}
+.autowiki-prose td {
+  @apply px-md py-sm border-b border-border font-body text-body-sm text-on-surface;
+}

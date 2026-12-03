@@ -1,0 +1,573 @@
+<!DOCTYPE html><html lang="en" class="scroll-smooth"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AutoWiki — Authentication Wiki</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'background': '#F5F7F3',
+        'on-background': '#202722',
+        'surface': '#FFFFFF',
+        'on-surface': '#202722',
+        'surface-secondary': '#EEF3ED',
+        'on-surface-secondary': '#202722',
+        'primary': '#315B45',
+        'on-primary': '#FFFFFF',
+        'deep-green': '#244734',
+        'on-deep-green': '#FFFFFF',
+        'sage': '#788F7B',
+        'text-secondary': '#576158',
+        'border': '#E2E7E0',
+        'success': '#668A70',
+        'success-container': '#E9F4E8',
+        'on-success-container': '#202722',
+        'error': '#B65F55',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#202722',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+        '2xl': '48px',
+        '3xl': '64px',
+        'section': '96px',
+      },
+      fontFamily: {
+        'display': ['"Instrument Serif"', 'sans-serif'],
+        'headline': ['"Instrument Serif"', 'sans-serif'],
+        'title': ['"DM Sans"', 'sans-serif'],
+        'body': ['"DM Sans"', 'sans-serif'],
+        'label': ['"DM Sans"', 'sans-serif'],
+        'code': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['56px', { lineHeight: '62px', letterSpacing: '-1.1px', fontWeight: '400' }],
+        'display-lg-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'display-md': ['44px', { lineHeight: '48px', letterSpacing: '-0.8px', fontWeight: '400' }],
+        'display-md-mobile': ['30px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '400' }],
+        'headline-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-md': ['28px', { lineHeight: '34px', letterSpacing: '-0.3px', fontWeight: '400' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.9px', fontWeight: '500' }],
+        'code-md': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'code-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&amp;family=Instrument+Serif:ital@0;1&amp;family=Spline+Sans+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col lg:flex-row" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Mobile Top Bar -->
+    <header class="lg:hidden w-full bg-surface border-b border-border px-md py-sm flex items-center justify-between gap-md">
+      <a href="#top" class="inline-flex items-center gap-sm">
+        <span class="w-7 h-7 rounded bg-primary text-on-primary flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">menu_book</span>
+        </span>
+        <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface tracking-tight">autowiki.</span>
+      </a>
+      <button type="button" aria-label="Open wiki navigation" onclick="document.getElementById(&#39;wiki-mobile-drawer&#39;).showModal()" class="inline-flex items-center justify-center w-9 h-9 rounded bg-surface border border-border text-on-surface hover:bg-surface-secondary">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">menu</span>
+      </button>
+    </header>
+
+    <!-- Mobile Navigation Drawer -->
+    <dialog id="wiki-mobile-drawer" data-component-id="modal-drawer" data-component-type="modal" data-component-variant="drawer" aria-labelledby="wiki-drawer-title" class="m-0 h-full max-h-none w-72 bg-surface text-on-surface border-r border-border p-md shadow-[8px_0_24px_rgba(32,39,34,0.08)] backdrop:bg-on-surface/30">
+      <div class="flex items-center justify-between pb-md border-b border-border mb-md">
+        <span id="wiki-drawer-title" class="font-title text-title-md text-on-surface">acme-platform Wiki</span>
+        <button type="button" aria-label="Close navigation" onclick="this.closest(&#39;dialog&#39;).close()" class="inline-flex items-center justify-center w-8 h-8 rounded border border-border text-text-secondary hover:bg-surface-secondary">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+      <nav aria-label="Mobile wiki sections" class="flex flex-col gap-xs font-label text-label-md">
+        <a href="#overview" onclick="this.closest(&#39;dialog&#39;).close()" class="px-sm py-xs rounded text-text-secondary hover:bg-surface-secondary">Getting Started</a>
+        <a href="#overview" onclick="this.closest(&#39;dialog&#39;).close()" class="px-sm py-xs rounded text-text-secondary hover:bg-surface-secondary">Architecture</a>
+        <a href="#overview" onclick="this.closest(&#39;dialog&#39;).close()" class="px-sm py-xs rounded bg-surface-secondary text-on-surface">Authentication</a>
+        <a href="#overview" onclick="this.closest(&#39;dialog&#39;).close()" class="px-sm py-xs rounded text-text-secondary hover:bg-surface-secondary">Database</a>
+        <a href="#overview" onclick="this.closest(&#39;dialog&#39;).close()" class="px-sm py-xs rounded text-text-secondary hover:bg-surface-secondary">API Reference</a>
+        <a href="#overview" onclick="this.closest(&#39;dialog&#39;).close()" class="px-sm py-xs rounded text-text-secondary hover:bg-surface-secondary">Components</a>
+        <a href="#overview" onclick="this.closest(&#39;dialog&#39;).close()" class="px-sm py-xs rounded text-text-secondary hover:bg-surface-secondary">Deployment</a>
+      </nav>
+    </dialog>
+
+    <!-- Left Repository Navigation Sidebar -->
+    <aside class="hidden lg:flex lg:w-64 lg:shrink-0 lg:flex-col lg:justify-between bg-surface border-r border-border p-md min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-md">
+        <!-- Brand & Repository -->
+        <div class="flex items-center justify-between px-xs">
+          <a href="#top" class="inline-flex items-center gap-sm">
+            <span class="w-7 h-7 rounded bg-primary text-on-primary flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">menu_book</span>
+            </span>
+            <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface tracking-tight">autowiki.</span>
+          </a>
+        </div>
+
+        <div class="px-sm py-xs rounded bg-background border border-border flex items-center gap-sm">
+          <span class="material-symbols-outlined text-[16px] text-primary shrink-0" aria-hidden="true">account_tree</span>
+          <div class="min-w-0">
+            <p data-design-text-token="label-md" class="font-label text-label-md text-on-surface truncate">acme-platform</p>
+            <p data-design-text-token="code-sm" class="font-code text-code-sm text-text-secondary truncate">main · Wiki</p>
+          </div>
+        </div>
+
+        <!-- Wiki Search -->
+        <label class="flex items-center bg-background border border-border rounded px-sm py-xs focus-within:border-primary focus-within:bg-surface focus-within:ring-1 focus-within:ring-primary transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[16px] text-text-secondary mr-xs shrink-0" aria-hidden="true">search</span>
+          <input id="wiki-nav-search" type="search" aria-label="Search wiki pages" placeholder="Search wiki..." class="w-full bg-transparent border-none p-0 font-body text-body-sm text-on-surface placeholder:text-text-secondary focus:ring-0">
+        </label>
+
+        <!-- Nested Expandable Documentation Categories -->
+        <nav aria-label="Wiki navigation" class="flex flex-col gap-xs font-body text-body-sm">
+          <div data-wiki-cat="getting started">
+            <button type="button" class="wiki-cat-toggle w-full flex items-center justify-between px-sm py-xs rounded text-text-secondary hover:bg-surface-secondary/60 hover:text-on-surface font-label text-label-md text-left" data-target="cat-getting-started" aria-expanded="false">
+              <span>Getting Started</span>
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">chevron_right</span>
+            </button>
+            <ul id="cat-getting-started" hidden class="pl-md flex flex-col gap-xs mt-xs border-l border-border ml-sm">
+              <li><a href="#overview" class="block px-sm py-xs rounded text-text-secondary hover:text-on-surface">Quickstart</a></li>
+              <li><a href="#overview" class="block px-sm py-xs rounded text-text-secondary hover:text-on-surface">Environment setup</a></li>
+            </ul>
+          </div>
+
+          <div data-wiki-cat="architecture">
+            <button type="button" class="wiki-cat-toggle w-full flex items-center justify-between px-sm py-xs rounded text-text-secondary hover:bg-surface-secondary/60 hover:text-on-surface font-label text-label-md text-left" data-target="cat-architecture" aria-expanded="false">
+              <span>Architecture</span>
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">chevron_right</span>
+            </button>
+            <ul id="cat-architecture" hidden class="pl-md flex flex-col gap-xs mt-xs border-l border-border ml-sm">
+              <li><a href="#overview" class="block px-sm py-xs rounded text-text-secondary hover:text-on-surface">System overview</a></li>
+              <li><a href="#overview" class="block px-sm py-xs rounded text-text-secondary hover:text-on-surface">Request lifecycle</a></li>
+            </ul>
+          </div>
+
+          <div data-wiki-cat="authentication">
+            <button type="button" class="wiki-cat-toggle w-full flex items-center justify-between px-sm py-xs rounded bg-surface-secondary text-on-surface font-label text-label-md text-left" data-target="cat-auth" aria-expanded="true">
+              <span class="text-primary">Authentication</span>
+              <span class="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">expand_more</span>
+            </button>
+            <ul id="cat-auth" class="pl-md flex flex-col gap-xs mt-xs border-l border-primary/40 ml-sm">
+              <li><a href="#overview" class="block px-sm py-xs rounded bg-surface-secondary/70 text-on-surface font-label text-label-md">Session management</a></li>
+              <li><a href="#session-validation" class="block px-sm py-xs rounded text-text-secondary hover:text-on-surface">Middleware guards</a></li>
+              <li><a href="#session-creation" class="block px-sm py-xs rounded text-text-secondary hover:text-on-surface">Token signing</a></li>
+            </ul>
+          </div>
+
+          <div data-wiki-cat="database">
+            <button type="button" class="wiki-cat-toggle w-full flex items-center justify-between px-sm py-xs rounded text-text-secondary hover:bg-surface-secondary/60 hover:text-on-surface font-label text-label-md text-left" data-target="cat-db" aria-expanded="false">
+              <span>Database</span>
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">chevron_right</span>
+            </button>
+            <ul id="cat-db" hidden class="pl-md flex flex-col gap-xs mt-xs border-l border-border ml-sm">
+              <li><a href="#overview" class="block px-sm py-xs rounded text-text-secondary hover:text-on-surface">Schema &amp; models</a></li>
+              <li><a href="#overview" class="block px-sm py-xs rounded text-text-secondary hover:text-on-surface">Migrations</a></li>
+            </ul>
+          </div>
+
+          <div data-wiki-cat="api reference">
+            <button type="button" class="wiki-cat-toggle w-full flex items-center justify-between px-sm py-xs rounded text-text-secondary hover:bg-surface-secondary/60 hover:text-on-surface font-label text-label-md text-left" data-target="cat-api" aria-expanded="false">
+              <span>API Reference</span>
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">chevron_right</span>
+            </button>
+            <ul id="cat-api" hidden class="pl-md flex flex-col gap-xs mt-xs border-l border-border ml-sm">
+              <li><a href="#overview" class="block px-sm py-xs rounded text-text-secondary hover:text-on-surface">Sessions endpoints</a></li>
+              <li><a href="#overview" class="block px-sm py-xs rounded text-text-secondary hover:text-on-surface">Webhooks</a></li>
+            </ul>
+          </div>
+
+          <div data-wiki-cat="components">
+            <button type="button" class="wiki-cat-toggle w-full flex items-center justify-between px-sm py-xs rounded text-text-secondary hover:bg-surface-secondary/60 hover:text-on-surface font-label text-label-md text-left" data-target="cat-components" aria-expanded="false">
+              <span>Components</span>
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">chevron_right</span>
+            </button>
+            <ul id="cat-components" hidden class="pl-md flex flex-col gap-xs mt-xs border-l border-border ml-sm">
+              <li><a href="#overview" class="block px-sm py-xs rounded text-text-secondary hover:text-on-surface">Button</a></li>
+              <li><a href="#overview" class="block px-sm py-xs rounded text-text-secondary hover:text-on-surface">Navigation</a></li>
+            </ul>
+          </div>
+
+          <div data-wiki-cat="deployment">
+            <button type="button" class="wiki-cat-toggle w-full flex items-center justify-between px-sm py-xs rounded text-text-secondary hover:bg-surface-secondary/60 hover:text-on-surface font-label text-label-md text-left" data-target="cat-deployment" aria-expanded="false">
+              <span>Deployment</span>
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">chevron_right</span>
+            </button>
+            <ul id="cat-deployment" hidden class="pl-md flex flex-col gap-xs mt-xs border-l border-border ml-sm">
+              <li><a href="#overview" class="block px-sm py-xs rounded text-text-secondary hover:text-on-surface">Build pipeline</a></li>
+            </ul>
+          </div>
+        </nav>
+      </div>
+
+      <div class="pt-md border-t border-border flex items-center gap-xs font-body text-body-sm text-text-secondary">
+        <span class="w-1.5 h-1.5 rounded-full bg-success" aria-hidden="true"></span>
+        <span>Synced with main</span>
+      </div>
+    </aside>
+
+    <!-- Main Center + Right TOC Area -->
+    <div class="flex-1 min-w-0 flex flex-col">
+
+      <!-- Top Header Bar -->
+      <header class="w-full bg-surface border-b border-border px-md md:px-xl py-sm flex flex-wrap items-center justify-between gap-md">
+        <nav aria-label="Breadcrumb" class="flex items-center gap-xs font-body text-body-sm text-text-secondary">
+          <a href="#repo" class="font-code text-code-sm hover:text-on-surface transition-colors">acme-platform</a>
+          <span aria-hidden="true">/</span>
+          <a href="#wiki" class="hover:text-on-surface transition-colors">Wiki</a>
+          <span aria-hidden="true">/</span>
+          <span class="text-on-surface font-label text-label-md">Authentication</span>
+        </nav>
+
+        <div class="flex items-center gap-sm">
+          <a href="#related-files" class="inline-flex items-center gap-xs px-sm py-xs bg-surface text-on-surface border border-border rounded hover:bg-surface-secondary font-label text-label-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[15px] text-text-secondary" aria-hidden="true">code</span>
+            <span>Open source file</span>
+          </a>
+
+          <div class="relative">
+            <button type="button" id="wiki-export-btn" aria-haspopup="true" aria-expanded="false" aria-controls="wiki-export-menu" class="inline-flex items-center gap-xs px-md py-xs bg-surface text-on-surface border border-border rounded hover:bg-surface-secondary font-label text-label-md transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[15px] text-text-secondary" aria-hidden="true">download</span>
+              <span>Export</span>
+              <span class="material-symbols-outlined text-[15px] text-text-secondary" aria-hidden="true">expand_more</span>
+            </button>
+            <ul id="wiki-export-menu" role="menu" hidden class="absolute right-0 mt-xs w-48 bg-surface border border-border rounded p-xs shadow-[0_8px_24px_-4px_rgba(32,39,34,0.08)] z-20">
+              <li role="menuitem" class="flex items-center justify-between px-sm py-xs rounded-sm hover:bg-surface-secondary font-body text-body-sm text-on-surface cursor-pointer">
+                <span>Export Markdown</span>
+                <span class="font-code text-code-sm text-text-secondary">⌘M</span>
+              </li>
+              <li role="menuitem" class="flex items-center justify-between px-sm py-xs rounded-sm hover:bg-surface-secondary font-body text-body-sm text-on-surface cursor-pointer">
+                <span>Export PDF</span>
+                <span class="font-code text-code-sm text-text-secondary">⌘P</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </header>
+
+      <!-- Content + Right TOC Grid -->
+      <div class="max-w-6xl w-full mx-auto px-md md:px-xl py-xl flex flex-col xl:flex-row gap-2xl items-start">
+
+        <!-- Center Documentation Article -->
+        <article id="top" class="flex-1 min-w-0 max-w-3xl flex flex-col gap-xl">
+
+          <!-- Article Header -->
+          <header class="pb-lg border-b border-border flex flex-col gap-sm">
+            <div class="flex flex-wrap items-center gap-sm font-label text-label-sm uppercase text-text-secondary">
+              <span class="inline-flex items-center gap-xs text-primary">
+                <span class="material-symbols-outlined text-[15px]" aria-hidden="true">auto_awesome</span>
+                AI-GENERATED WIKI
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>LAST GENERATED 2 HOURS AGO</span>
+            </div>
+
+            <h1 data-design-text-token="display-md" class="font-display text-display-md-mobile md:text-display-md text-on-surface">
+              Authentication
+            </h1>
+
+            <p data-design-text-token="body-lg" class="font-body text-body-lg text-text-secondary text-pretty">
+              Understand how authentication and session management work throughout the application.
+            </p>
+          </header>
+
+          <!-- Overview Section -->
+          <section id="overview" class="flex flex-col gap-md scroll-mt-lg">
+            <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Overview</h2>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface leading-relaxed text-pretty">
+              <span class="font-code text-code-sm bg-surface-secondary px-xs rounded-sm">acme-platform</span> uses stateless, HMAC-signed HTTP-only cookies backed by an encrypted session store. Rather than relying on third-party OAuth providers for internal state, every request is verified at the edge before reaching route handlers in <a href="#related-files" class="text-primary underline decoration-border underline-offset-4 hover:decoration-primary">API Reference</a>.
+            </p>
+
+            <!-- Editorial Callout -->
+            <aside class="bg-surface-secondary border border-border rounded-md p-md flex items-start gap-md">
+              <span class="material-symbols-outlined text-[20px] text-primary mt-0.5 shrink-0" aria-hidden="true">info</span>
+              <div class="flex flex-col gap-xs">
+                <p data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Edge-compatible verification</p>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">
+                  Session signatures use Web Crypto APIs so <span class="font-code text-code-sm text-on-surface">requireSession()</span> runs with zero Node.js runtime dependencies. See <a href="#auth-flow" class="text-primary underline underline-offset-2">Architecture</a> for deployment details.
+                </p>
+              </div>
+            </aside>
+          </section>
+
+          <!-- Authentication Flow Section -->
+          <section id="auth-flow" class="flex flex-col gap-md scroll-mt-lg">
+            <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Authentication flow</h2>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface text-pretty">
+              When a user signs in, the API issues a signed token, stores its fingerprint in the session table, and attaches an HTTP-only cookie to the response. Subsequent requests pass through middleware to hydrate <span class="font-code text-code-sm bg-surface-secondary px-xs rounded-sm">ctx.user</span>.
+            </p>
+
+            <!-- Important Files Table -->
+            <div class="bg-surface border border-border rounded-md overflow-hidden">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-border bg-surface-secondary/60 font-label text-label-sm uppercase text-text-secondary">
+                    <th class="px-md py-sm">File</th>
+                    <th class="px-md py-sm">Responsibility</th>
+                    <th class="px-md py-sm text-right">Source</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-border font-body text-body-sm">
+                  <tr>
+                    <td class="px-md py-sm font-code text-code-sm text-on-surface">src/lib/auth.ts</td>
+                    <td class="px-md py-sm text-text-secondary">Session creation &amp; HMAC token signing</td>
+                    <td class="px-md py-sm text-right"><a href="#session-creation" class="font-label text-label-md text-primary hover:underline">View</a></td>
+                  </tr>
+                  <tr>
+                    <td class="px-md py-sm font-code text-code-sm text-on-surface">src/lib/middleware.ts</td>
+                    <td class="px-md py-sm text-text-secondary">Request verification &amp; route guards</td>
+                    <td class="px-md py-sm text-right"><a href="#session-validation" class="font-label text-label-md text-primary hover:underline">View</a></td>
+                  </tr>
+                  <tr>
+                    <td class="px-md py-sm font-code text-code-sm text-on-surface">src/lib/session.ts</td>
+                    <td class="px-md py-sm text-text-secondary">Encrypted session persistence &amp; revocation</td>
+                    <td class="px-md py-sm text-right"><a href="#related-files" class="font-label text-label-md text-primary hover:underline">View</a></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- Session Creation Section -->
+          <section id="session-creation" class="flex flex-col gap-md scroll-mt-lg">
+            <div class="flex items-center justify-between gap-md">
+              <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Session creation</h2>
+              <span class="font-code text-code-sm text-text-secondary">src/lib/auth.ts:18</span>
+            </div>
+
+            <div class="flex items-center gap-xs font-code text-code-md text-on-surface">
+              <span class="text-primary">&gt;_</span>
+              <span>createSession(userID: string): Promise&lt;SessionToken&gt;</span>
+            </div>
+
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface text-pretty">
+              Generates a cryptographically random session identifier, binds it to the user record with a 7-day expiration window, and returns a signed token ready for cookie serialization.
+            </p>
+
+            <!-- Code Block with Copy Action -->
+            <div class="bg-surface border border-border rounded-md overflow-hidden">
+              <div class="px-md py-xs border-b border-border bg-surface-secondary/50 flex items-center justify-between">
+                <span class="font-code text-code-sm text-text-secondary">src/lib/auth.ts</span>
+                <button type="button" class="copy-code-btn inline-flex items-center gap-xs px-sm py-0.5 rounded bg-surface border border-border font-label text-label-md text-on-surface hover:bg-surface-secondary transition-colors duration-state-change">
+                  <span class="material-symbols-outlined text-[14px] text-text-secondary" aria-hidden="true">content_copy</span>
+                  <span class="copy-label">Copy</span>
+                </button>
+              </div>
+              <pre class="p-md font-code text-code-sm text-on-surface overflow-x-auto bg-surface-secondary/30"><span class="text-primary">export async function</span> createSession(userID: <span class="text-primary">string</span>) {
+  <span class="text-primary">const</span> session = <span class="text-primary">await</span> db.sessions.insert({
+    userId: userID,
+    expiresAt: Date.now() + SEVEN_DAYS_MS,
+  })
+  <span class="text-primary">return</span> signToken(session.id)
+}</pre>
+            </div>
+          </section>
+
+          <!-- Session Validation Section -->
+          <section id="session-validation" class="flex flex-col gap-md scroll-mt-lg">
+            <div class="flex items-center justify-between gap-md">
+              <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Session validation</h2>
+              <span class="font-code text-code-sm text-text-secondary">src/lib/middleware.ts:12</span>
+            </div>
+
+            <div class="flex items-center gap-xs font-code text-code-md text-on-surface">
+              <span class="text-primary">&gt;_</span>
+              <span>requireSession(request: Request): Promise&lt;SessionContext&gt;</span>
+            </div>
+
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface text-pretty">
+              Reads the incoming <span class="font-code text-code-sm bg-surface-secondary px-xs rounded-sm">aw_session</span> cookie, verifies its signature in constant time, and rejects expired or revoked tokens with an HTTP 401 response.
+            </p>
+
+            <div class="bg-surface border border-border rounded-md overflow-hidden">
+              <div class="px-md py-xs border-b border-border bg-surface-secondary/50 flex items-center justify-between">
+                <span class="font-code text-code-sm text-text-secondary">src/lib/middleware.ts</span>
+                <button type="button" class="copy-code-btn inline-flex items-center gap-xs px-sm py-0.5 rounded bg-surface border border-border font-label text-label-md text-on-surface hover:bg-surface-secondary transition-colors duration-state-change">
+                  <span class="material-symbols-outlined text-[14px] text-text-secondary" aria-hidden="true">content_copy</span>
+                  <span class="copy-label">Copy</span>
+                </button>
+              </div>
+              <pre class="p-md font-code text-code-sm text-on-surface overflow-x-auto bg-surface-secondary/30"><span class="text-primary">export async function</span> requireSession(request: Request) {
+  <span class="text-primary">const</span> cookie = request.headers.get(<span class="text-deep-green">&#34;cookie&#34;</span>)
+  <span class="text-primary">const</span> verified = <span class="text-primary">await</span> verifyToken(cookie)
+  <span class="text-primary">if</span> (!verified) <span class="text-primary">throw new</span> UnauthorizedError()
+  <span class="text-primary">return</span> verified
+}</pre>
+            </div>
+          </section>
+
+          <!-- Related Files & Page Navigation -->
+          <section id="related-files" class="flex flex-col gap-md pt-md border-t border-border scroll-mt-lg">
+            <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Related files</h2>
+            <div class="flex flex-wrap gap-sm">
+              <a href="#session-creation" class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-surface border border-border hover:border-primary font-code text-code-sm text-on-surface transition-colors">
+                <span class="material-symbols-outlined text-[15px] text-primary" aria-hidden="true">description</span>
+                src/lib/auth.ts
+              </a>
+              <a href="#session-validation" class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-surface border border-border hover:border-primary font-code text-code-sm text-on-surface transition-colors">
+                <span class="material-symbols-outlined text-[15px] text-primary" aria-hidden="true">description</span>
+                src/lib/middleware.ts
+              </a>
+              <a href="#overview" class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-surface border border-border hover:border-primary font-code text-code-sm text-on-surface transition-colors">
+                <span class="material-symbols-outlined text-[15px] text-primary" aria-hidden="true">description</span>
+                src/routes/api.ts
+              </a>
+            </div>
+
+            <!-- Previous / Next Wiki Navigation -->
+            <nav aria-label="Wiki pagination" class="grid grid-cols-1 sm:grid-cols-2 gap-md pt-md">
+              <a href="#overview" class="bg-surface border border-border rounded-md p-md hover:border-sage transition-colors flex flex-col gap-xs">
+                <span class="font-label text-label-sm uppercase text-text-secondary">PREVIOUS</span>
+                <span class="font-title text-title-md text-on-surface inline-flex items-center gap-xs">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_back</span>
+                  Architecture
+                </span>
+              </a>
+              <a href="#overview" class="bg-surface border border-border rounded-md p-md hover:border-sage transition-colors flex flex-col items-end text-right gap-xs">
+                <span class="font-label text-label-sm uppercase text-text-secondary">NEXT</span>
+                <span class="font-title text-title-md text-on-surface inline-flex items-center gap-xs">
+                  Database
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>
+                </span>
+              </a>
+            </nav>
+          </section>
+
+        </article>
+
+        <!-- Right Sidebar: Table of Contents -->
+        <aside class="hidden xl:block w-56 shrink-0 sticky top-lg">
+          <div class="flex flex-col gap-sm border-l border-border pl-md">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-text-secondary">ON THIS PAGE</span>
+            <nav aria-label="Table of contents" class="flex flex-col gap-xs font-body text-body-sm">
+              <a href="#overview" class="toc-link py-xs text-primary font-label text-label-md">Overview</a>
+              <a href="#auth-flow" class="toc-link py-xs text-text-secondary hover:text-on-surface transition-colors">Authentication flow</a>
+              <a href="#session-creation" class="toc-link py-xs text-text-secondary hover:text-on-surface transition-colors">Session creation</a>
+              <a href="#session-validation" class="toc-link py-xs text-text-secondary hover:text-on-surface transition-colors">Session validation</a>
+              <a href="#related-files" class="toc-link py-xs text-text-secondary hover:text-on-surface transition-colors">Related files</a>
+            </nav>
+          </div>
+        </aside>
+
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    (function () {
+      document.querySelectorAll('.wiki-cat-toggle').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var target = document.getElementById(btn.getAttribute('data-target'));
+          if (!target) return;
+          var isHidden = target.hasAttribute('hidden');
+          if (isHidden) {
+            target.removeAttribute('hidden');
+            btn.setAttribute('aria-expanded', 'true');
+          } else {
+            target.setAttribute('hidden', '');
+            btn.setAttribute('aria-expanded', 'false');
+          }
+        });
+      });
+
+      var searchInput = document.getElementById('wiki-nav-search');
+      if (searchInput) {
+        searchInput.addEventListener('input', function () {
+          var q = searchInput.value.trim().toLowerCase();
+          document.querySelectorAll('[data-wiki-cat]').forEach(function (cat) {
+            var name = cat.getAttribute('data-wiki-cat');
+            cat.style.display = !q || name.indexOf(q) !== -1 ? '' : 'none';
+          });
+        });
+      }
+
+      var exportBtn = document.getElementById('wiki-export-btn');
+      var exportMenu = document.getElementById('wiki-export-menu');
+      if (exportBtn && exportMenu) {
+        exportBtn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          var isHidden = exportMenu.hasAttribute('hidden');
+          if (isHidden) {
+            exportMenu.removeAttribute('hidden');
+            exportBtn.setAttribute('aria-expanded', 'true');
+          } else {
+            exportMenu.setAttribute('hidden', '');
+            exportBtn.setAttribute('aria-expanded', 'false');
+          }
+        });
+        document.addEventListener('click', function () {
+          exportMenu.setAttribute('hidden', '');
+          exportBtn.setAttribute('aria-expanded', 'false');
+        });
+      }
+
+      document.querySelectorAll('.copy-code-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var label = btn.querySelector('.copy-label');
+          if (label) {
+            label.textContent = 'Copied';
+            setTimeout(function () {
+              label.textContent = 'Copy';
+            }, 1500);
+          }
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

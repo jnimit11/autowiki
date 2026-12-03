@@ -1,0 +1,500 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AutoWiki — Indexed Files</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'background': '#F5F7F3',
+        'on-background': '#202722',
+        'surface': '#FFFFFF',
+        'on-surface': '#202722',
+        'surface-secondary': '#EEF3ED',
+        'on-surface-secondary': '#202722',
+        'primary': '#315B45',
+        'on-primary': '#FFFFFF',
+        'deep-green': '#244734',
+        'on-deep-green': '#FFFFFF',
+        'sage': '#788F7B',
+        'text-secondary': '#576158',
+        'border': '#E2E7E0',
+        'success': '#668A70',
+        'success-container': '#E9F4E8',
+        'on-success-container': '#202722',
+        'error': '#B65F55',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#202722',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+        '2xl': '48px',
+        '3xl': '64px',
+        'section': '96px',
+      },
+      fontFamily: {
+        'display': ['"Instrument Serif"', 'sans-serif'],
+        'headline': ['"Instrument Serif"', 'sans-serif'],
+        'title': ['"DM Sans"', 'sans-serif'],
+        'body': ['"DM Sans"', 'sans-serif'],
+        'label': ['"DM Sans"', 'sans-serif'],
+        'code': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['56px', { lineHeight: '62px', letterSpacing: '-1.1px', fontWeight: '400' }],
+        'display-lg-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'display-md': ['44px', { lineHeight: '48px', letterSpacing: '-0.8px', fontWeight: '400' }],
+        'display-md-mobile': ['30px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '400' }],
+        'headline-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-md': ['28px', { lineHeight: '34px', letterSpacing: '-0.3px', fontWeight: '400' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.9px', fontWeight: '500' }],
+        'code-md': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'code-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&amp;family=Instrument+Serif:ital@0;1&amp;family=Spline+Sans+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col lg:flex-row" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Mobile Top Bar -->
+    <header class="lg:hidden w-full bg-surface border-b border-border px-md py-sm flex items-center justify-between gap-md">
+      <a href="#top" class="inline-flex items-center gap-sm">
+        <span class="w-7 h-7 rounded bg-primary text-on-primary flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">menu_book</span>
+        </span>
+        <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface tracking-tight">autowiki.</span>
+      </a>
+      <button type="button" aria-label="Open workspace navigation" onclick="document.getElementById(&#39;files-mobile-drawer&#39;).showModal()" class="inline-flex items-center justify-center w-9 h-9 rounded bg-surface border border-border text-on-surface hover:bg-surface-secondary">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">menu</span>
+      </button>
+    </header>
+
+    <!-- Mobile Drawer -->
+    <dialog id="files-mobile-drawer" data-component-id="modal-drawer" data-component-type="modal" data-component-variant="drawer" aria-labelledby="files-drawer-title" class="m-0 h-full max-h-none w-72 bg-surface text-on-surface border-r border-border p-md shadow-[8px_0_24px_rgba(32,39,34,0.08)] backdrop:bg-on-surface/30">
+      <div class="flex items-center justify-between pb-md border-b border-border mb-md">
+        <span id="files-drawer-title" class="font-title text-title-md text-on-surface">acme-platform</span>
+        <button type="button" aria-label="Close navigation" onclick="this.closest(&#39;dialog&#39;).close()" class="inline-flex items-center justify-center w-8 h-8 rounded border border-border text-text-secondary hover:bg-surface-secondary">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+      <nav aria-label="Mobile workspace navigation" class="flex flex-col gap-xs font-label text-label-md">
+        <a href="#overview" onclick="this.closest(&#39;dialog&#39;).close()" class="px-sm py-xs rounded text-text-secondary hover:bg-surface-secondary">Overview</a>
+        <a href="#wiki" onclick="this.closest(&#39;dialog&#39;).close()" class="px-sm py-xs rounded text-text-secondary hover:bg-surface-secondary">Wiki</a>
+        <a href="#ask" onclick="this.closest(&#39;dialog&#39;).close()" class="px-sm py-xs rounded text-text-secondary hover:bg-surface-secondary">Ask Repository</a>
+        <a href="#files" onclick="this.closest(&#39;dialog&#39;).close()" class="px-sm py-xs rounded bg-surface-secondary text-on-surface">Indexed Files</a>
+        <a href="#history" onclick="this.closest(&#39;dialog&#39;).close()" class="px-sm py-xs rounded text-text-secondary hover:bg-surface-secondary">Index History</a>
+        <a href="#settings" onclick="this.closest(&#39;dialog&#39;).close()" class="px-sm py-xs rounded text-text-secondary hover:bg-surface-secondary">Repository Settings</a>
+      </nav>
+    </dialog>
+
+    <!-- Fixed Left Sidebar (Desktop) -->
+    <aside class="hidden lg:flex lg:w-64 lg:shrink-0 lg:flex-col lg:justify-between bg-surface border-r border-border p-md min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-lg">
+        <a href="#top" class="inline-flex items-center gap-sm px-xs">
+          <span class="w-7 h-7 rounded bg-primary text-on-primary flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">menu_book</span>
+          </span>
+          <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface tracking-tight">autowiki.</span>
+        </a>
+
+        <div class="p-sm rounded bg-background border border-border flex items-center justify-between">
+          <div class="flex items-center gap-sm min-w-0">
+            <span class="w-7 h-7 rounded bg-surface border border-border flex items-center justify-center text-primary shrink-0">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">account_tree</span>
+            </span>
+            <div class="min-w-0">
+              <p data-design-text-token="label-md" class="font-label text-label-md text-on-surface truncate">acme-platform</p>
+              <p data-design-text-token="code-sm" class="font-code text-code-sm text-text-secondary truncate">acme-labs · main</p>
+            </div>
+          </div>
+          <span class="material-symbols-outlined text-[16px] text-text-secondary shrink-0" aria-hidden="true">unfold_more</span>
+        </div>
+
+        <nav aria-label="Repository navigation" class="flex flex-col gap-xs">
+          <a href="#overview" class="flex items-center gap-sm px-sm py-xs rounded text-text-secondary hover:bg-surface-secondary/60 hover:text-on-surface font-label text-label-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">dashboard</span>
+            <span>Overview</span>
+          </a>
+          <a href="#wiki" class="flex items-center gap-sm px-sm py-xs rounded text-text-secondary hover:bg-surface-secondary/60 hover:text-on-surface font-label text-label-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">auto_stories</span>
+            <span>Wiki</span>
+          </a>
+          <a href="#ask" class="flex items-center gap-sm px-sm py-xs rounded text-text-secondary hover:bg-surface-secondary/60 hover:text-on-surface font-label text-label-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">chat_bubble_outline</span>
+            <span>Ask Repository</span>
+          </a>
+          <a href="#files" aria-current="page" class="flex items-center gap-sm px-sm py-xs rounded bg-surface-secondary text-on-surface font-label text-label-md">
+            <span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">folder_open</span>
+            <span>Indexed Files</span>
+          </a>
+          <a href="#history" class="flex items-center gap-sm px-sm py-xs rounded text-text-secondary hover:bg-surface-secondary/60 hover:text-on-surface font-label text-label-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">history</span>
+            <span>Index History</span>
+          </a>
+          <a href="#settings" class="flex items-center gap-sm px-sm py-xs rounded text-text-secondary hover:bg-surface-secondary/60 hover:text-on-surface font-label text-label-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">settings</span>
+            <span>Repository Settings</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="pt-md border-t border-border">
+        <div class="flex items-center gap-sm px-xs py-xs">
+          <span class="w-8 h-8 rounded-full bg-surface-secondary border border-border flex items-center justify-center font-label text-label-md text-primary shrink-0">AR</span>
+          <div class="min-w-0">
+            <p data-design-text-token="label-md" class="font-label text-label-md text-on-surface truncate">Alex Rivera</p>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary truncate">alex@acme.dev</p>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="flex-1 min-w-0 flex flex-col">
+
+      <!-- Top Header -->
+      <header class="w-full bg-surface border-b border-border px-md md:px-xl py-sm flex flex-wrap items-center justify-between gap-md">
+        <nav aria-label="Breadcrumb" class="flex items-center gap-xs font-body text-body-sm text-text-secondary">
+          <a href="#repositories" class="hover:text-on-surface transition-colors">Repositories</a>
+          <span aria-hidden="true">/</span>
+          <a href="#acme" class="font-code text-code-sm hover:text-on-surface transition-colors">acme-platform</a>
+          <span aria-hidden="true">/</span>
+          <span class="text-on-surface font-label text-label-md">Indexed Files</span>
+        </nav>
+
+        <div class="flex items-center gap-sm">
+          <span class="inline-flex items-center gap-xs px-sm py-xs bg-background border border-border rounded font-code text-code-sm text-on-surface">
+            <span class="material-symbols-outlined text-[15px] text-primary" aria-hidden="true">account_tree</span>
+            main
+          </span>
+          <span data-component-id="status-synced" data-component-type="badge" data-component-variant="success" class="inline-flex items-center gap-xs px-sm py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-md">
+            <span class="w-1.5 h-1.5 rounded-full bg-success"></span>
+            Synced
+          </span>
+        </div>
+      </header>
+
+      <main id="top" class="flex-1 max-w-6xl w-full mx-auto px-md md:px-xl py-lg flex flex-col gap-lg">
+
+        <!-- Page Header -->
+        <section class="flex flex-col md:flex-row md:items-end justify-between gap-md">
+          <div>
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface">Indexed Files</h1>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-text-secondary mt-xs">Explore everything AutoWiki has understood about this repository.</p>
+          </div>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary tabular-nums">142 files · 486 symbols extracted</span>
+        </section>
+
+        <!-- Search & Filter Bar -->
+        <section aria-label="File filters" class="bg-surface border border-border rounded-md p-md flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-md">
+          <label class="flex items-center bg-background border border-border rounded px-sm py-xs flex-1 focus-within:border-primary focus-within:bg-surface focus-within:ring-1 focus-within:ring-primary transition-colors">
+            <span class="material-symbols-outlined text-[18px] text-text-secondary mr-sm shrink-0" aria-hidden="true">search</span>
+            <input id="indexed-search" type="search" aria-label="Search files, functions, and classes" placeholder="Search files, functions and classes..." class="w-full bg-transparent border-none p-0 font-body text-body-sm text-on-surface placeholder:text-text-secondary focus:ring-0">
+          </label>
+
+          <div class="flex flex-wrap items-center gap-sm">
+            <select id="type-filter" aria-label="Filter by file type" class="bg-background border border-border rounded px-md py-xs font-label text-label-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary">
+              <option value="all">All types</option>
+              <option value="ts">.ts</option>
+              <option value="tsx">.tsx</option>
+              <option value="json">.json</option>
+            </select>
+
+            <select id="dir-filter" aria-label="Filter by directory" class="bg-background border border-border rounded px-md py-xs font-label text-label-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary">
+              <option value="all">All directories</option>
+              <option value="src/lib">src/lib</option>
+              <option value="src/components">src/components</option>
+              <option value="src/routes">src/routes</option>
+              <option value="root">root</option>
+            </select>
+          </div>
+        </section>
+
+        <!-- Indexed Files Table with Expandable Details -->
+        <section aria-label="Indexed files list" class="bg-surface border border-border rounded-md overflow-hidden shadow-[0_4px_16px_-4px_rgba(32,39,34,0.04)]">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-border bg-surface-secondary/60 font-label text-label-sm uppercase text-text-secondary">
+                  <th class="px-md py-sm">File path</th>
+                  <th class="px-md py-sm">Directory</th>
+                  <th class="px-md py-sm">Type</th>
+                  <th class="px-md py-sm">Symbols</th>
+                  <th class="px-md py-sm">Status</th>
+                  <th class="px-md py-sm">Last indexed</th>
+                  <th class="px-md py-sm text-right">Details</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border font-body text-body-sm">
+
+                <!-- Row 1: src/lib/auth.ts (Expanded by default) -->
+                <tr class="file-main-row hover:bg-surface-secondary/40 transition-colors" data-path="src/lib/auth.ts createsession verifytoken signtoken" data-type="ts" data-dir="src/lib">
+                  <td class="px-md py-sm font-code text-code-sm text-on-surface whitespace-nowrap">src/lib/auth.ts</td>
+                  <td class="px-md py-sm font-code text-code-sm text-text-secondary whitespace-nowrap">src/lib</td>
+                  <td class="px-md py-sm font-code text-code-sm text-text-secondary">.ts</td>
+                  <td class="px-md py-sm tabular-nums text-on-surface">12 symbols</td>
+                  <td class="px-md py-sm">
+                    <span class="inline-flex items-center gap-xs px-sm py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-md">
+                      <span class="w-1.5 h-1.5 rounded-full bg-success"></span>
+                      Indexed
+                    </span>
+                  </td>
+                  <td class="px-md py-sm text-text-secondary whitespace-nowrap">2h ago</td>
+                  <td class="px-md py-sm text-right">
+                    <button type="button" class="expand-file-btn inline-flex items-center gap-xs px-sm py-xs rounded border border-border bg-surface hover:bg-surface-secondary font-label text-label-md text-on-surface" data-detail="detail-auth" aria-expanded="true">
+                      <span>Hide</span>
+                      <span class="material-symbols-outlined text-[15px]" aria-hidden="true">expand_less</span>
+                    </button>
+                  </td>
+                </tr>
+                <tr id="detail-auth" class="bg-surface-secondary/30">
+                  <td colspan="7" class="px-md py-md">
+                    <div class="flex flex-col gap-sm">
+                      <p class="font-body text-body-sm text-on-surface">
+                        <strong class="font-title">Summary:</strong> Handles the full lifecycle of user sessions, from creation through HMAC-SHA256 signing and validation.
+                      </p>
+                      <div class="flex flex-wrap items-center gap-xs">
+                        <span class="font-label text-label-sm uppercase text-text-secondary mr-xs">SYMBOLS</span>
+                        <span class="px-sm py-0.5 rounded-sm bg-surface border border-border font-code text-code-sm text-primary">createSession(userId)</span>
+                        <span class="px-sm py-0.5 rounded-sm bg-surface border border-border font-code text-code-sm text-on-surface">verifyToken(cookie)</span>
+                        <span class="px-sm py-0.5 rounded-sm bg-surface border border-border font-code text-code-sm text-on-surface">signToken(sessionId)</span>
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+
+                <!-- Row 2: src/lib/middleware.ts -->
+                <tr class="file-main-row hover:bg-surface-secondary/40 transition-colors" data-path="src/lib/middleware.ts requiresession" data-type="ts" data-dir="src/lib">
+                  <td class="px-md py-sm font-code text-code-sm text-on-surface whitespace-nowrap">src/lib/middleware.ts</td>
+                  <td class="px-md py-sm font-code text-code-sm text-text-secondary whitespace-nowrap">src/lib</td>
+                  <td class="px-md py-sm font-code text-code-sm text-text-secondary">.ts</td>
+                  <td class="px-md py-sm tabular-nums text-on-surface">5 symbols</td>
+                  <td class="px-md py-sm">
+                    <span class="inline-flex items-center gap-xs px-sm py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-md">
+                      <span class="w-1.5 h-1.5 rounded-full bg-success"></span>
+                      Indexed
+                    </span>
+                  </td>
+                  <td class="px-md py-sm text-text-secondary whitespace-nowrap">2h ago</td>
+                  <td class="px-md py-sm text-right">
+                    <button type="button" class="expand-file-btn inline-flex items-center gap-xs px-sm py-xs rounded border border-border bg-surface hover:bg-surface-secondary font-label text-label-md text-on-surface" data-detail="detail-middleware" aria-expanded="false">
+                      <span>Inspect</span>
+                      <span class="material-symbols-outlined text-[15px]" aria-hidden="true">expand_more</span>
+                    </button>
+                  </td>
+                </tr>
+                <tr id="detail-middleware" hidden class="bg-surface-secondary/30">
+                  <td colspan="7" class="px-md py-md">
+                    <div class="flex flex-col gap-sm">
+                      <p class="font-body text-body-sm text-on-surface"><strong class="font-title">Summary:</strong> Edge request guard validating session cookies before protected route handlers execute.</p>
+                      <div class="flex flex-wrap items-center gap-xs">
+                        <span class="font-label text-label-sm uppercase text-text-secondary mr-xs">SYMBOLS</span>
+                        <span class="px-sm py-0.5 rounded-sm bg-surface border border-border font-code text-code-sm text-primary">requireSession(request)</span>
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+
+                <!-- Row 3: src/components/Button.tsx -->
+                <tr class="file-main-row hover:bg-surface-secondary/40 transition-colors" data-path="src/components/button.tsx button" data-type="tsx" data-dir="src/components">
+                  <td class="px-md py-sm font-code text-code-sm text-on-surface whitespace-nowrap">src/components/Button.tsx</td>
+                  <td class="px-md py-sm font-code text-code-sm text-text-secondary whitespace-nowrap">src/components</td>
+                  <td class="px-md py-sm font-code text-code-sm text-text-secondary">.tsx</td>
+                  <td class="px-md py-sm tabular-nums text-on-surface">4 symbols</td>
+                  <td class="px-md py-sm">
+                    <span class="inline-flex items-center gap-xs px-sm py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-md">
+                      <span class="w-1.5 h-1.5 rounded-full bg-success"></span>
+                      Indexed
+                    </span>
+                  </td>
+                  <td class="px-md py-sm text-text-secondary whitespace-nowrap">3h ago</td>
+                  <td class="px-md py-sm text-right">
+                    <button type="button" class="expand-file-btn inline-flex items-center gap-xs px-sm py-xs rounded border border-border bg-surface hover:bg-surface-secondary font-label text-label-md text-on-surface" data-detail="detail-button" aria-expanded="false">
+                      <span>Inspect</span>
+                      <span class="material-symbols-outlined text-[15px]" aria-hidden="true">expand_more</span>
+                    </button>
+                  </td>
+                </tr>
+                <tr id="detail-button" hidden class="bg-surface-secondary/30">
+                  <td colspan="7" class="px-md py-md">
+                    <div class="flex flex-col gap-sm">
+                      <p class="font-body text-body-sm text-on-surface"><strong class="font-title">Summary:</strong> Reusable button component with primary, secondary, and ghost variants.</p>
+                      <div class="flex flex-wrap items-center gap-xs">
+                        <span class="font-label text-label-sm uppercase text-text-secondary mr-xs">SYMBOLS</span>
+                        <span class="px-sm py-0.5 rounded-sm bg-surface border border-border font-code text-code-sm text-primary">Button</span>
+                        <span class="px-sm py-0.5 rounded-sm bg-surface border border-border font-code text-code-sm text-on-surface">ButtonProps</span>
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+
+                <!-- Row 4: src/routes/api.ts -->
+                <tr class="file-main-row hover:bg-surface-secondary/40 transition-colors" data-path="src/routes/api.ts registerroutes" data-type="ts" data-dir="src/routes">
+                  <td class="px-md py-sm font-code text-code-sm text-on-surface whitespace-nowrap">src/routes/api.ts</td>
+                  <td class="px-md py-sm font-code text-code-sm text-text-secondary whitespace-nowrap">src/routes</td>
+                  <td class="px-md py-sm font-code text-code-sm text-text-secondary">.ts</td>
+                  <td class="px-md py-sm tabular-nums text-on-surface">9 symbols</td>
+                  <td class="px-md py-sm">
+                    <span class="inline-flex items-center gap-xs px-sm py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-md">
+                      <span class="w-1.5 h-1.5 rounded-full bg-success"></span>
+                      Indexed
+                    </span>
+                  </td>
+                  <td class="px-md py-sm text-text-secondary whitespace-nowrap">5h ago</td>
+                  <td class="px-md py-sm text-right">
+                    <button type="button" class="expand-file-btn inline-flex items-center gap-xs px-sm py-xs rounded border border-border bg-surface hover:bg-surface-secondary font-label text-label-md text-on-surface" data-detail="detail-api" aria-expanded="false">
+                      <span>Inspect</span>
+                      <span class="material-symbols-outlined text-[15px]" aria-hidden="true">expand_more</span>
+                    </button>
+                  </td>
+                </tr>
+                <tr id="detail-api" hidden class="bg-surface-secondary/30">
+                  <td colspan="7" class="px-md py-md">
+                    <div class="flex flex-col gap-sm">
+                      <p class="font-body text-body-sm text-on-surface"><strong class="font-title">Summary:</strong> Registers REST endpoints for session creation, repository sync, and markdown exports.</p>
+                    </div>
+                  </td>
+                </tr>
+
+                <!-- Row 5: package.json -->
+                <tr class="file-main-row hover:bg-surface-secondary/40 transition-colors" data-path="package.json config" data-type="json" data-dir="root">
+                  <td class="px-md py-sm font-code text-code-sm text-on-surface whitespace-nowrap">package.json</td>
+                  <td class="px-md py-sm font-code text-code-sm text-text-secondary whitespace-nowrap">/</td>
+                  <td class="px-md py-sm font-code text-code-sm text-text-secondary">.json</td>
+                  <td class="px-md py-sm tabular-nums text-text-secondary">0 symbols</td>
+                  <td class="px-md py-sm">
+                    <span class="inline-flex items-center gap-xs px-sm py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-md">
+                      <span class="w-1.5 h-1.5 rounded-full bg-success"></span>
+                      Indexed
+                    </span>
+                  </td>
+                  <td class="px-md py-sm text-text-secondary whitespace-nowrap">1d ago</td>
+                  <td class="px-md py-sm text-right">
+                    <button type="button" class="expand-file-btn inline-flex items-center gap-xs px-sm py-xs rounded border border-border bg-surface hover:bg-surface-secondary font-label text-label-md text-on-surface" data-detail="detail-pkg" aria-expanded="false">
+                      <span>Inspect</span>
+                      <span class="material-symbols-outlined text-[15px]" aria-hidden="true">expand_more</span>
+                    </button>
+                  </td>
+                </tr>
+                <tr id="detail-pkg" hidden class="bg-surface-secondary/30">
+                  <td colspan="7" class="px-md py-md">
+                    <div class="flex flex-col gap-sm">
+                      <p class="font-body text-body-sm text-on-surface"><strong class="font-title">Summary:</strong> Package manifest defining TypeScript runtime dependencies and build scripts.</p>
+                    </div>
+                  </td>
+                </tr>
+
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+      </main>
+    </div>
+
+  </div>
+
+  <script>
+    (function () {
+      document.querySelectorAll('.expand-file-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var detail = document.getElementById(btn.getAttribute('data-detail'));
+          if (!detail) return;
+          var isHidden = detail.hasAttribute('hidden');
+          if (isHidden) {
+            detail.removeAttribute('hidden');
+            btn.setAttribute('aria-expanded', 'true');
+            btn.querySelector('span:first-child').textContent = 'Hide';
+          } else {
+            detail.setAttribute('hidden', '');
+            btn.setAttribute('aria-expanded', 'false');
+            btn.querySelector('span:first-child').textContent = 'Inspect';
+          }
+        });
+      });
+
+      var searchEl = document.getElementById('indexed-search');
+      var typeEl = document.getElementById('type-filter');
+      var dirEl = document.getElementById('dir-filter');
+
+      function applyFilters() {
+        var q = (searchEl ? searchEl.value : '').trim().toLowerCase();
+        var t = typeEl ? typeEl.value : 'all';
+        var d = dirEl ? dirEl.value : 'all';
+
+        document.querySelectorAll('.file-main-row').forEach(function (row) {
+          var path = row.getAttribute('data-path') || '';
+          var type = row.getAttribute('data-type') || '';
+          var dir = row.getAttribute('data-dir') || '';
+          var matchQ = !q || path.indexOf(q) !== -1;
+          var matchT = t === 'all' || type === t;
+          var matchD = d === 'all' || dir === d;
+          row.style.display = (matchQ && matchT && matchD) ? '' : 'none';
+        });
+      }
+
+      if (searchEl) searchEl.addEventListener('input', applyFilters);
+      if (typeEl) typeEl.addEventListener('change', applyFilters);
+      if (dirEl) dirEl.addEventListener('change', applyFilters);
+    })();
+  </script>
+
+
+</body></html>

@@ -1,0 +1,799 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AutoWiki — acme-platform Workspace</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'background': '#F5F7F3',
+        'on-background': '#202722',
+        'surface': '#FFFFFF',
+        'on-surface': '#202722',
+        'surface-secondary': '#EEF3ED',
+        'on-surface-secondary': '#202722',
+        'primary': '#315B45',
+        'on-primary': '#FFFFFF',
+        'deep-green': '#244734',
+        'on-deep-green': '#FFFFFF',
+        'sage': '#788F7B',
+        'text-secondary': '#576158',
+        'border': '#E2E7E0',
+        'success': '#668A70',
+        'success-container': '#E9F4E8',
+        'on-success-container': '#202722',
+        'error': '#B65F55',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#202722',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+        '2xl': '48px',
+        '3xl': '64px',
+        'section': '96px',
+      },
+      fontFamily: {
+        'display': ['"Instrument Serif"', 'sans-serif'],
+        'headline': ['"Instrument Serif"', 'sans-serif'],
+        'title': ['"DM Sans"', 'sans-serif'],
+        'body': ['"DM Sans"', 'sans-serif'],
+        'label': ['"DM Sans"', 'sans-serif'],
+        'code': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['56px', { lineHeight: '62px', letterSpacing: '-1.1px', fontWeight: '400' }],
+        'display-lg-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'display-md': ['44px', { lineHeight: '48px', letterSpacing: '-0.8px', fontWeight: '400' }],
+        'display-md-mobile': ['30px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '400' }],
+        'headline-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-md': ['28px', { lineHeight: '34px', letterSpacing: '-0.3px', fontWeight: '400' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.9px', fontWeight: '500' }],
+        'code-md': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'code-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&amp;family=Instrument+Serif:ital@0;1&amp;family=Spline+Sans+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col lg:flex-row" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Mobile Top Bar -->
+    <header class="lg:hidden w-full bg-surface border-b border-border px-md py-sm flex items-center justify-between gap-md">
+      <a href="#top" class="inline-flex items-center gap-sm">
+        <span class="w-7 h-7 rounded bg-primary text-on-primary flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">menu_book</span>
+        </span>
+        <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface tracking-tight">autowiki.</span>
+      </a>
+      <button type="button" aria-label="Open workspace navigation" onclick="document.getElementById(&#39;workspace-mobile-drawer&#39;).showModal()" class="inline-flex items-center justify-center w-9 h-9 rounded bg-surface border border-border text-on-surface hover:bg-surface-secondary">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">menu</span>
+      </button>
+    </header>
+
+    <!-- Mobile Drawer -->
+    <dialog id="workspace-mobile-drawer" data-component-id="modal-drawer" data-component-type="modal" data-component-variant="drawer" aria-labelledby="ws-drawer-title" class="m-0 h-full max-h-none w-72 bg-surface text-on-surface border-r border-border p-md shadow-[8px_0_24px_rgba(32,39,34,0.08)] backdrop:bg-on-surface/30">
+      <div class="flex items-center justify-between pb-md border-b border-border mb-md">
+        <span id="ws-drawer-title" class="inline-flex items-center gap-sm">
+          <span class="w-7 h-7 rounded bg-primary text-on-primary flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">menu_book</span>
+          </span>
+          <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">autowiki.</span>
+        </span>
+        <button type="button" aria-label="Close navigation" onclick="this.closest(&#39;dialog&#39;).close()" class="inline-flex items-center justify-center w-8 h-8 rounded border border-border text-text-secondary hover:bg-surface-secondary">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+      <nav aria-label="Mobile workspace navigation" class="flex flex-col gap-xs">
+        <a href="#overview" onclick="this.closest(&#39;dialog&#39;).close()" class="flex items-center gap-sm px-sm py-xs rounded bg-surface-secondary text-on-surface font-label text-label-md">
+          <span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">dashboard</span>
+          <span>Overview</span>
+        </a>
+        <a href="#wiki" onclick="this.closest(&#39;dialog&#39;).close()" class="flex items-center gap-sm px-sm py-xs rounded text-text-secondary hover:bg-surface-secondary/60 font-label text-label-md">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">auto_stories</span>
+          <span>Wiki</span>
+        </a>
+        <a href="#ask" onclick="this.closest(&#39;dialog&#39;).close()" class="flex items-center gap-sm px-sm py-xs rounded text-text-secondary hover:bg-surface-secondary/60 font-label text-label-md">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">chat_bubble_outline</span>
+          <span>Ask Repository</span>
+        </a>
+        <a href="#files" onclick="this.closest(&#39;dialog&#39;).close()" class="flex items-center gap-sm px-sm py-xs rounded text-text-secondary hover:bg-surface-secondary/60 font-label text-label-md">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">folder_open</span>
+          <span>Indexed Files</span>
+        </a>
+        <a href="#history" onclick="this.closest(&#39;dialog&#39;).close()" class="flex items-center gap-sm px-sm py-xs rounded text-text-secondary hover:bg-surface-secondary/60 font-label text-label-md">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">history</span>
+          <span>Index History</span>
+        </a>
+        <a href="#settings" onclick="this.closest(&#39;dialog&#39;).close()" class="flex items-center gap-sm px-sm py-xs rounded text-text-secondary hover:bg-surface-secondary/60 font-label text-label-md">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">settings</span>
+          <span>Repository Settings</span>
+        </a>
+      </nav>
+    </dialog>
+
+    <!-- Fixed Left Sidebar (Desktop) -->
+    <aside class="hidden lg:flex lg:w-64 lg:shrink-0 lg:flex-col lg:justify-between bg-surface border-r border-border p-md min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-lg">
+        <!-- Brand -->
+        <a href="#top" class="inline-flex items-center gap-sm px-xs">
+          <span class="w-7 h-7 rounded bg-primary text-on-primary flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">menu_book</span>
+          </span>
+          <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface tracking-tight">autowiki.</span>
+        </a>
+
+        <!-- Repository Selector -->
+        <div class="relative">
+          <button type="button" id="repo-selector-btn" aria-haspopup="true" aria-expanded="false" aria-controls="repo-selector-menu" class="w-full flex items-center justify-between p-sm rounded bg-background border border-border hover:border-sage transition-colors duration-state-change text-left">
+            <div class="flex items-center gap-sm min-w-0">
+              <span class="w-7 h-7 rounded bg-surface border border-border flex items-center justify-center text-primary shrink-0">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">account_tree</span>
+              </span>
+              <div class="min-w-0">
+                <p data-design-text-token="label-md" class="font-label text-label-md text-on-surface truncate">acme-platform</p>
+                <p data-design-text-token="code-sm" class="font-code text-code-sm text-text-secondary truncate">acme-labs · main</p>
+              </div>
+            </div>
+            <span class="material-symbols-outlined text-[16px] text-text-secondary shrink-0" aria-hidden="true">unfold_more</span>
+          </button>
+
+          <ul id="repo-selector-menu" role="menu" hidden class="absolute left-0 right-0 mt-xs bg-surface border border-border rounded p-xs shadow-[0_8px_24px_-4px_rgba(32,39,34,0.08)] z-20">
+            <li role="menuitem" class="flex items-center justify-between px-sm py-xs rounded-sm bg-surface-secondary text-on-surface font-label text-label-md cursor-pointer">
+              <span>acme-platform</span>
+              <span class="material-symbols-outlined text-[15px] text-primary" aria-hidden="true">check</span>
+            </li>
+            <li role="menuitem" class="px-sm py-xs rounded-sm hover:bg-surface-secondary text-text-secondary font-label text-label-md cursor-pointer">coursemind-ai</li>
+            <li role="menuitem" class="px-sm py-xs rounded-sm hover:bg-surface-secondary text-text-secondary font-label text-label-md cursor-pointer">cinevo</li>
+            <li role="menuitem" class="px-sm py-xs rounded-sm hover:bg-surface-secondary text-text-secondary font-label text-label-md cursor-pointer">sensegrid</li>
+          </ul>
+        </div>
+
+        <!-- Workspace Navigation -->
+        <nav aria-label="Repository navigation" class="flex flex-col gap-xs">
+          <a href="#overview" aria-current="page" class="flex items-center gap-sm px-sm py-xs rounded bg-surface-secondary text-on-surface font-label text-label-md">
+            <span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">dashboard</span>
+            <span data-design-text-token="label-md">Overview</span>
+          </a>
+          <a href="#wiki" class="flex items-center gap-sm px-sm py-xs rounded text-text-secondary hover:bg-surface-secondary/60 hover:text-on-surface font-label text-label-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">auto_stories</span>
+            <span data-design-text-token="label-md">Wiki</span>
+          </a>
+          <a href="#ask" class="flex items-center gap-sm px-sm py-xs rounded text-text-secondary hover:bg-surface-secondary/60 hover:text-on-surface font-label text-label-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">chat_bubble_outline</span>
+            <span data-design-text-token="label-md">Ask Repository</span>
+          </a>
+          <a href="#files" class="flex items-center gap-sm px-sm py-xs rounded text-text-secondary hover:bg-surface-secondary/60 hover:text-on-surface font-label text-label-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">folder_open</span>
+            <span data-design-text-token="label-md">Indexed Files</span>
+          </a>
+          <a href="#history" class="flex items-center gap-sm px-sm py-xs rounded text-text-secondary hover:bg-surface-secondary/60 hover:text-on-surface font-label text-label-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">history</span>
+            <span data-design-text-token="label-md">Index History</span>
+          </a>
+          <a href="#settings" class="flex items-center gap-sm px-sm py-xs rounded text-text-secondary hover:bg-surface-secondary/60 hover:text-on-surface font-label text-label-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">settings</span>
+            <span data-design-text-token="label-md">Repository Settings</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Bottom User Profile -->
+      <div class="pt-md border-t border-border">
+        <div class="flex items-center gap-sm px-xs py-xs">
+          <span class="w-8 h-8 rounded-full bg-surface-secondary border border-border flex items-center justify-center font-label text-label-md text-primary shrink-0">AR</span>
+          <div class="min-w-0">
+            <p data-design-text-token="label-md" class="font-label text-label-md text-on-surface truncate">Alex Rivera</p>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary truncate">alex@acme.dev</p>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="flex-1 min-w-0 flex flex-col">
+
+      <!-- Top Header -->
+      <header class="w-full bg-surface border-b border-border px-md md:px-xl py-sm flex flex-wrap items-center justify-between gap-md">
+        <!-- Breadcrumb -->
+        <nav aria-label="Breadcrumb" class="flex items-center gap-xs font-body text-body-sm text-text-secondary">
+          <a href="#repositories" class="hover:text-on-surface transition-colors">Repositories</a>
+          <span aria-hidden="true">/</span>
+          <a href="#acme" class="font-code text-code-sm hover:text-on-surface transition-colors">acme-platform</a>
+          <span aria-hidden="true">/</span>
+          <span class="text-on-surface font-label text-label-md">Overview</span>
+        </nav>
+
+        <!-- Branch, Sync, Export Controls -->
+        <div class="flex flex-wrap items-center gap-sm">
+          <!-- Branch Selector -->
+          <div class="relative">
+            <button type="button" id="branch-btn" aria-haspopup="true" aria-expanded="false" aria-controls="branch-menu" class="inline-flex items-center gap-xs px-sm py-xs bg-background border border-border rounded hover:bg-surface-secondary font-code text-code-sm text-on-surface transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[15px] text-primary" aria-hidden="true">account_tree</span>
+              <span id="branch-label">main</span>
+              <span class="material-symbols-outlined text-[15px] text-text-secondary" aria-hidden="true">expand_more</span>
+            </button>
+            <ul id="branch-menu" role="menu" hidden class="absolute right-0 mt-xs w-40 bg-surface border border-border rounded p-xs shadow-[0_8px_24px_-4px_rgba(32,39,34,0.08)] z-20">
+              <li role="menuitem" class="branch-option flex items-center justify-between px-sm py-xs rounded-sm bg-surface-secondary font-code text-code-sm text-on-surface cursor-pointer" data-branch="main">
+                <span>main</span>
+                <span class="material-symbols-outlined text-[14px] text-primary" aria-hidden="true">check</span>
+              </li>
+              <li role="menuitem" class="branch-option px-sm py-xs rounded-sm hover:bg-surface-secondary font-code text-code-sm text-text-secondary cursor-pointer" data-branch="staging">staging</li>
+              <li role="menuitem" class="branch-option px-sm py-xs rounded-sm hover:bg-surface-secondary font-code text-code-sm text-text-secondary cursor-pointer" data-branch="dev">dev</li>
+            </ul>
+          </div>
+
+          <span data-design-text-token="body-sm" class="hidden sm:inline font-body text-body-sm text-text-secondary">Synced 2h ago</span>
+
+          <span data-component-id="status-synced" data-component-type="badge" data-component-variant="success" class="inline-flex items-center gap-xs px-sm py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-md">
+            <span class="w-1.5 h-1.5 rounded-full bg-success"></span>
+            Synced
+          </span>
+
+          <!-- Export Dropdown -->
+          <div class="relative" data-component-id="dropdown-menu-standard" data-component-type="dropdown-menu" data-component-variant="standard">
+            <button type="button" id="export-btn" aria-haspopup="true" aria-expanded="false" aria-controls="export-menu" class="inline-flex items-center gap-xs px-md py-xs bg-surface text-on-surface border border-border rounded hover:bg-surface-secondary font-label text-label-md transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[15px] text-text-secondary" aria-hidden="true">download</span>
+              <span data-design-text-token="label-md">Export</span>
+              <span class="material-symbols-outlined text-[15px] text-text-secondary" aria-hidden="true">expand_more</span>
+            </button>
+            <ul id="export-menu" role="menu" hidden class="absolute right-0 mt-xs w-48 bg-surface border border-border rounded p-xs shadow-[0_8px_24px_-4px_rgba(32,39,34,0.08)] z-20">
+              <li role="menuitem" class="flex items-center justify-between px-sm py-xs rounded-sm hover:bg-surface-secondary font-body text-body-sm text-on-surface cursor-pointer">
+                <span>Export Markdown</span>
+                <span class="font-code text-code-sm text-text-secondary">⌘M</span>
+              </li>
+              <li role="menuitem" class="flex items-center justify-between px-sm py-xs rounded-sm hover:bg-surface-secondary font-body text-body-sm text-on-surface cursor-pointer">
+                <span>Export PDF</span>
+                <span class="font-code text-code-sm text-text-secondary">⌘P</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </header>
+
+      <!-- Workspace Body -->
+      <main id="top" class="flex-1 max-w-6xl w-full mx-auto px-md md:px-xl py-lg flex flex-col gap-lg">
+
+        <!-- Repository Overview Header -->
+        <section id="overview" class="flex flex-col md:flex-row md:items-end justify-between gap-md">
+          <div>
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface">acme-platform</h1>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-text-secondary mt-xs">Your repository, understood.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-md font-body text-body-sm text-text-secondary">
+            <span class="inline-flex items-center gap-xs">
+              <span class="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">corporate_fare</span>
+              <span class="font-code text-code-sm text-on-surface">acme-labs</span>
+            </span>
+            <span aria-hidden="true" class="text-border">·</span>
+            <span class="inline-flex items-center gap-xs">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">account_tree</span>
+              <span class="font-code text-code-sm text-on-surface">main</span>
+            </span>
+            <span aria-hidden="true" class="text-border">·</span>
+            <span>Updated 2 hours ago</span>
+          </div>
+        </section>
+
+        <!-- Indexing Status Panel -->
+        <section aria-label="Indexing status" data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface border border-border rounded-md p-md flex flex-col gap-sm shadow-[0_4px_16px_-4px_rgba(32,39,34,0.04)]">
+          <div class="flex items-start justify-between gap-md">
+            <div class="flex items-center gap-sm">
+              <div class="w-8 h-8 rounded bg-surface-secondary border border-border flex items-center justify-center text-primary shrink-0">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">auto_awesome</span>
+              </div>
+              <div>
+                <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Repository indexed</h2>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">142 files understood across 8 directories.</p>
+              </div>
+            </div>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface tabular-nums">100%</span>
+          </div>
+          <div class="w-full h-1.5 bg-surface-secondary rounded-full overflow-hidden">
+            <div class="h-full bg-primary rounded-full w-full"></div>
+          </div>
+          <div class="flex items-center justify-between font-body text-body-sm text-text-secondary pt-xs">
+            <span class="inline-flex items-center gap-xs">
+              <span class="material-symbols-outlined text-[15px] text-success" aria-hidden="true">check_circle</span>
+              Up to date with <span class="font-code text-code-sm text-on-surface">main</span>
+            </span>
+            <span>Updated 2 hours ago</span>
+          </div>
+        </section>
+
+        <!-- Main Content Grid: File Explorer & AI Documentation (Independent Scrolling) -->
+        <section id="files" aria-label="Code intelligence workspace" class="grid grid-cols-1 lg:grid-cols-12 gap-md items-start">
+
+          <!-- Left Panel: File Explorer -->
+          <aside data-component-id="file-explorer" data-component-type="file-explorer" data-component-variant="standard" class="lg:col-span-5 bg-surface border border-border rounded-md p-md flex flex-col gap-md">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-xs">
+                <span class="material-symbols-outlined text-[16px] text-on-surface" aria-hidden="true">folder</span>
+                <h2 data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">File explorer</h2>
+              </div>
+              <span data-design-text-token="label-md" class="font-label text-label-md text-text-secondary tabular-nums">142 files</span>
+            </div>
+
+            <!-- Search Input -->
+            <label class="flex items-center bg-background border border-border rounded px-sm py-xs focus-within:border-primary focus-within:bg-surface focus-within:ring-1 focus-within:ring-primary transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[16px] text-text-secondary mr-xs shrink-0" aria-hidden="true">search</span>
+              <input id="ws-file-search" type="search" aria-label="Search files and symbols" placeholder="Search files &amp; symbols" class="w-full bg-transparent border-none p-0 font-body text-body-sm text-on-surface placeholder:text-text-secondary focus:ring-0">
+              <span class="font-code text-code-sm text-text-secondary bg-surface border border-border px-xs rounded-sm shrink-0">⌘ K</span>
+            </label>
+
+            <!-- Independently Scrollable Directory Tree -->
+            <div class="lg:max-h-[460px] overflow-y-auto pr-xs">
+              <ul class="flex flex-col gap-xs font-body text-body-sm">
+                <li>
+                  <button type="button" class="folder-toggle w-full flex items-center gap-xs px-xs py-xs text-on-surface hover:bg-surface-secondary/50 rounded-sm text-left" data-target="folder-src" aria-expanded="true">
+                    <span class="material-symbols-outlined text-[15px] text-text-secondary" aria-hidden="true">keyboard_arrow_down</span>
+                    <span class="material-symbols-outlined text-[15px] text-sage" aria-hidden="true">folder_open</span>
+                    <span class="font-label text-label-md">src</span>
+                  </button>
+                  <ul id="folder-src" class="pl-md flex flex-col gap-xs mt-xs">
+                    <li>
+                      <button type="button" class="folder-toggle w-full flex items-center gap-xs px-xs py-xs text-text-secondary hover:bg-surface-secondary/50 rounded-sm text-left" data-target="folder-components" aria-expanded="true">
+                        <span class="material-symbols-outlined text-[15px]" aria-hidden="true">keyboard_arrow_down</span>
+                        <span class="material-symbols-outlined text-[15px] text-sage" aria-hidden="true">folder</span>
+                        <span>components</span>
+                      </button>
+                      <ul id="folder-components" class="pl-md flex flex-col gap-xs mt-xs">
+                        <li data-ws-file="Button.tsx">
+                          <button type="button" data-ws-doc="button" class="ws-file-btn w-full flex items-center justify-between px-sm py-xs rounded-sm text-text-secondary hover:bg-surface-secondary/60 text-left transition-colors duration-state-change">
+                            <span class="inline-flex items-center gap-xs">
+                              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">description</span>
+                              <span>Button.tsx</span>
+                            </span>
+                            <span class="font-code text-code-sm text-text-secondary">component</span>
+                          </button>
+                        </li>
+                        <li data-ws-file="Navigation.tsx">
+                          <button type="button" data-ws-doc="navigation" class="ws-file-btn w-full flex items-center justify-between px-sm py-xs rounded-sm text-text-secondary hover:bg-surface-secondary/60 text-left transition-colors duration-state-change">
+                            <span class="inline-flex items-center gap-xs">
+                              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">description</span>
+                              <span>Navigation.tsx</span>
+                            </span>
+                            <span class="font-code text-code-sm text-text-secondary">component</span>
+                          </button>
+                        </li>
+                      </ul>
+                    </li>
+
+                    <li>
+                      <button type="button" class="folder-toggle w-full flex items-center gap-xs px-xs py-xs text-text-secondary hover:bg-surface-secondary/50 rounded-sm text-left" data-target="folder-lib" aria-expanded="true">
+                        <span class="material-symbols-outlined text-[15px]" aria-hidden="true">keyboard_arrow_down</span>
+                        <span class="material-symbols-outlined text-[15px] text-sage" aria-hidden="true">folder</span>
+                        <span>lib</span>
+                      </button>
+                      <ul id="folder-lib" class="pl-md flex flex-col gap-xs mt-xs">
+                        <li data-ws-file="auth.ts">
+                          <button type="button" data-ws-doc="auth" class="ws-file-btn w-full flex items-center justify-between px-sm py-xs rounded-sm bg-surface-secondary text-on-surface text-left transition-colors duration-state-change">
+                            <span class="inline-flex items-center gap-xs">
+                              <span class="material-symbols-outlined text-[15px] text-primary" aria-hidden="true">description</span>
+                              <span>auth.ts</span>
+                            </span>
+                            <span class="font-code text-code-sm text-text-secondary">createSession</span>
+                          </button>
+                        </li>
+                        <li data-ws-file="middleware.ts">
+                          <button type="button" data-ws-doc="middleware" class="ws-file-btn w-full flex items-center justify-between px-sm py-xs rounded-sm text-text-secondary hover:bg-surface-secondary/60 text-left transition-colors duration-state-change">
+                            <span class="inline-flex items-center gap-xs">
+                              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">description</span>
+                              <span>middleware.ts</span>
+                            </span>
+                            <span class="font-code text-code-sm text-text-secondary">function</span>
+                          </button>
+                        </li>
+                        <li data-ws-file="session.ts">
+                          <button type="button" data-ws-doc="session" class="ws-file-btn w-full flex items-center justify-between px-sm py-xs rounded-sm text-text-secondary hover:bg-surface-secondary/60 text-left transition-colors duration-state-change">
+                            <span class="inline-flex items-center gap-xs">
+                              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">description</span>
+                              <span>session.ts</span>
+                            </span>
+                            <span class="font-code text-code-sm text-text-secondary">store</span>
+                          </button>
+                        </li>
+                      </ul>
+                    </li>
+
+                    <li>
+                      <button type="button" class="folder-toggle w-full flex items-center gap-xs px-xs py-xs text-text-secondary hover:bg-surface-secondary/50 rounded-sm text-left" data-target="folder-routes" aria-expanded="true">
+                        <span class="material-symbols-outlined text-[15px]" aria-hidden="true">keyboard_arrow_down</span>
+                        <span class="material-symbols-outlined text-[15px] text-sage" aria-hidden="true">folder</span>
+                        <span>routes</span>
+                      </button>
+                      <ul id="folder-routes" class="pl-md flex flex-col gap-xs mt-xs">
+                        <li data-ws-file="api.ts">
+                          <button type="button" data-ws-doc="api" class="ws-file-btn w-full flex items-center justify-between px-sm py-xs rounded-sm text-text-secondary hover:bg-surface-secondary/60 text-left transition-colors duration-state-change">
+                            <span class="inline-flex items-center gap-xs">
+                              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">description</span>
+                              <span>api.ts</span>
+                            </span>
+                            <span class="font-code text-code-sm text-text-secondary">router</span>
+                          </button>
+                        </li>
+                      </ul>
+                    </li>
+                  </ul>
+                </li>
+
+                <li data-ws-file="package.json">
+                  <button type="button" data-ws-doc="package" class="ws-file-btn w-full flex items-center justify-between px-sm py-xs rounded-sm text-text-secondary hover:bg-surface-secondary/60 text-left transition-colors duration-state-change">
+                    <span class="inline-flex items-center gap-xs">
+                      <span class="material-symbols-outlined text-[15px]" aria-hidden="true">settings</span>
+                      <span>package.json</span>
+                    </span>
+                    <span class="font-code text-code-sm text-text-secondary">config</span>
+                  </button>
+                </li>
+              </ul>
+            </div>
+          </aside>
+
+          <!-- Right Panel: AI Documentation -->
+          <article id="wiki" data-component-id="doc-viewer" data-component-type="doc-viewer" data-component-variant="standard" class="lg:col-span-7 bg-surface border border-border rounded-md p-md md:p-lg flex flex-col gap-md">
+            <div class="flex items-center justify-between pb-sm border-b border-border">
+              <div class="flex items-center gap-xs">
+                <span class="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">auto_awesome</span>
+                <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">AI documentation</span>
+              </div>
+              <button id="ws-copy-btn" type="button" class="inline-flex items-center gap-xs px-sm py-xs bg-surface border border-border rounded font-label text-label-md text-on-surface hover:bg-surface-secondary transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[14px] text-text-secondary" aria-hidden="true">content_copy</span>
+                <span id="ws-copy-label">Copy</span>
+              </button>
+            </div>
+
+            <!-- Independently Scrollable Documentation Body -->
+            <div class="lg:max-h-[400px] overflow-y-auto pr-xs flex flex-col gap-md">
+              <div class="flex flex-col gap-xs">
+                <div class="flex flex-wrap items-center gap-xs">
+                  <span id="ws-doc-category" data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-primary">AUTHENTICATION</span>
+                  <span aria-hidden="true" class="text-text-secondary">·</span>
+                  <span id="ws-doc-path" data-design-text-token="code-sm" class="font-code text-code-sm text-text-secondary">src/lib/auth.ts</span>
+                </div>
+                <h2 id="ws-doc-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Sessions that just work.</h2>
+                <p id="ws-doc-desc" data-design-text-token="body-md" class="font-body text-body-md text-text-secondary">
+                  Handles the full lifecycle of user sessions, from creation through secure validation across server routes and edge middleware.
+                </p>
+              </div>
+
+              <div class="flex flex-col gap-xs pt-xs border-t border-border">
+                <div class="font-code text-code-md text-on-surface flex items-center gap-xs">
+                  <span class="text-primary">&gt;_</span>
+                  <span id="ws-doc-fn">createSession(userID)</span>
+                </div>
+                <p id="ws-doc-fn-exp" data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">
+                  Creates a new session for the specified user, signs the payload with HMAC-SHA256, and returns a short-lived session token.
+                </p>
+                <pre id="ws-doc-code" class="bg-surface-secondary border border-border rounded p-md font-code text-code-sm text-on-surface overflow-x-auto"><span class="text-primary">const</span> session = <span class="text-primary">await</span> createSession(
+  user.id
+)
+<span class="text-text-secondary">// returns { token, expiresAt, userId }</span></pre>
+              </div>
+
+              <div class="flex flex-col gap-xs pt-xs border-t border-border">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-text-secondary">DEPENDENCIES &amp; CALLERS</span>
+                <p id="ws-doc-callers" data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">
+                  Invoked by <span class="font-code text-code-sm text-on-surface">src/routes/api.ts</span> during sign-in and verified on every request by <span class="font-code text-code-sm text-on-surface">src/lib/middleware.ts</span>.
+                </p>
+              </div>
+            </div>
+
+            <footer class="flex items-center justify-between pt-sm border-t border-border font-body text-body-sm text-text-secondary">
+              <span class="inline-flex items-center gap-xs">
+                <span class="material-symbols-outlined text-[14px] text-sage" aria-hidden="true">auto_awesome</span>
+                Generated from your code
+              </span>
+              <span>Updated on latest commit</span>
+            </footer>
+          </article>
+
+        </section>
+
+        <!-- Compact Summary, Coverage & Recently Updated Files -->
+        <section aria-label="Repository intelligence summary" class="grid grid-cols-1 md:grid-cols-3 gap-md">
+          <div class="bg-surface border border-border rounded-md p-md flex flex-col gap-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-text-secondary">REPOSITORY SUMMARY</span>
+            <p data-design-text-token="title-md" class="font-title text-title-md text-on-surface">TypeScript · Next.js</p>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">78% TypeScript · 18% TSX · 4% Config</p>
+          </div>
+
+          <div class="bg-surface border border-border rounded-md p-md flex flex-col gap-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-text-secondary">DOCUMENTATION COVERAGE</span>
+            <p data-design-text-token="title-md" class="font-title text-title-md text-on-surface tabular-nums">96% documented</p>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary tabular-nums">136 of 142 files have AI summaries</p>
+          </div>
+
+          <div class="bg-surface border border-border rounded-md p-md flex flex-col gap-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-text-secondary">RECENTLY UPDATED FILES</span>
+            <div class="flex flex-wrap gap-xs pt-xs">
+              <button type="button" data-jump-doc="auth" class="px-sm py-0.5 rounded-sm bg-surface-secondary border border-border font-code text-code-sm text-primary hover:border-primary transition-colors">auth.ts</button>
+              <button type="button" data-jump-doc="middleware" class="px-sm py-0.5 rounded-sm bg-surface-secondary border border-border font-code text-code-sm text-on-surface hover:border-primary transition-colors">middleware.ts</button>
+              <button type="button" data-jump-doc="button" class="px-sm py-0.5 rounded-sm bg-surface-secondary border border-border font-code text-code-sm text-on-surface hover:border-primary transition-colors">Button.tsx</button>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="ws-toast" role="status" aria-live="polite" hidden data-component-id="toast-default" data-component-type="toast" data-component-variant="default" class="fixed bottom-lg right-lg z-30 inline-flex items-center gap-md px-md py-sm bg-surface border border-border rounded shadow-[0_8px_24px_-4px_rgba(32,39,34,0.08)]">
+    <span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">content_copy</span>
+    <span id="ws-toast-msg" data-design-text-token="body-md" class="font-body text-body-md text-on-surface">Documentation copied as Markdown</span>
+    <button type="button" onclick="this.parentElement.setAttribute(&#39;hidden&#39;, &#39;&#39;)" aria-label="Dismiss feedback" class="text-text-secondary hover:text-on-surface ml-sm">
+      <span class="material-symbols-outlined text-[16px]" aria-hidden="true">close</span>
+    </button>
+  </div>
+
+  <script>
+    (function () {
+      var wsToast = document.getElementById('ws-toast');
+      var wsToastMsg = document.getElementById('ws-toast-msg');
+      var wsToastTimer = null;
+      function showWsToast(msg) {
+        if (!wsToast || !wsToastMsg) return;
+        wsToastMsg.textContent = msg;
+        wsToast.removeAttribute('hidden');
+        clearTimeout(wsToastTimer);
+        wsToastTimer = setTimeout(function () { wsToast.setAttribute('hidden', ''); }, 2400);
+      }
+
+      var docs = {
+        auth: {
+          category: 'AUTHENTICATION',
+          path: 'src/lib/auth.ts',
+          title: 'Sessions that just work.',
+          desc: 'Handles the full lifecycle of user sessions, from creation through secure validation across server routes and edge middleware.',
+          fn: 'createSession(userID)',
+          fnExp: 'Creates a new session for the specified user, signs the payload with HMAC-SHA256, and returns a short-lived session token.',
+          code: 'const session = await createSession(\n  user.id\n)\n// returns { token, expiresAt, userId }',
+          callers: 'Invoked by src/routes/api.ts during sign-in and verified on every request by src/lib/middleware.ts.'
+        },
+        middleware: {
+          category: 'SECURITY',
+          path: 'src/lib/middleware.ts',
+          title: 'Every request, verified.',
+          desc: 'Intercepts incoming requests to validate session cookies and attach authenticated user context before handlers execute.',
+          fn: 'requireSession(request)',
+          fnExp: 'Parses the signed cookie header, checks expiration, and returns the verified session object or throws UnauthorizedError.',
+          code: 'export async function requireSession(req: Request) {\n  return verifyToken(req.headers.get("cookie"))\n}',
+          callers: 'Applied to all protected endpoints under src/routes/api.ts.'
+        },
+        session: {
+          category: 'STORAGE',
+          path: 'src/lib/session.ts',
+          title: 'Deterministic session persistence.',
+          desc: 'Provides an encrypted key-value adapter for storing active session metadata and revocation lists.',
+          fn: 'revokeSession(sessionId)',
+          fnExp: 'Marks the given session identifier as revoked and clears associated edge cache entries.',
+          code: 'await revokeSession(currentSession.id)',
+          callers: 'Called by sign-out handlers in src/routes/api.ts.'
+        },
+        button: {
+          category: 'UI PRIMITIVES',
+          path: 'src/components/Button.tsx',
+          title: 'Consistent actions everywhere.',
+          desc: 'Accessible button primitive supporting primary, secondary, and ghost variants with unified focus rings.',
+          fn: '<Button variant="primary" />',
+          fnExp: 'Renders a keyboard-navigable button element mapped to AutoWiki design tokens.',
+          code: '<Button variant="primary" size="md">\n  Connect GitHub\n</Button>',
+          callers: 'Used across Navigation.tsx and repository action toolbars.'
+        },
+        navigation: {
+          category: 'LAYOUT',
+          path: 'src/components/Navigation.tsx',
+          title: 'Calm top-level orientation.',
+          desc: 'Responsive header bar linking product sections, repository switchers, and primary actions.',
+          fn: '<Navigation items={links} />',
+          fnExp: 'Renders brand mark, centered links, and mobile drawer trigger.',
+          code: '<Navigation brand="autowiki." />',
+          callers: 'Mounted in the root application layout.'
+        },
+        api: {
+          category: 'ROUTING',
+          path: 'src/routes/api.ts',
+          title: 'Typed API endpoints.',
+          desc: 'Centralized route definitions for authentication, repository sync webhooks, and wiki exports.',
+          fn: 'registerRoutes(app)',
+          fnExp: 'Binds validated request handlers with session middleware.',
+          code: 'app.post("/api/sessions", handleCreateSession)',
+          callers: 'Initialized at server startup.'
+        },
+        package: {
+          category: 'CONFIGURATION',
+          path: 'package.json',
+          title: 'Workspace manifest & scripts.',
+          desc: 'Defines runtime dependencies, TypeScript build targets, and test commands for acme-platform.',
+          fn: 'npm run build',
+          fnExp: 'Compiles TypeScript sources and verifies production bundles.',
+          code: '{\n  "name": "acme-platform",\n  "private": true\n}',
+          callers: 'Read by CI workflows and local package managers.'
+        }
+      };
+
+      var catEl = document.getElementById('ws-doc-category');
+      var pathEl = document.getElementById('ws-doc-path');
+      var titleEl = document.getElementById('ws-doc-title');
+      var descEl = document.getElementById('ws-doc-desc');
+      var fnEl = document.getElementById('ws-doc-fn');
+      var fnExpEl = document.getElementById('ws-doc-fn-exp');
+      var codeEl = document.getElementById('ws-doc-code');
+      var callersEl = document.getElementById('ws-doc-callers');
+      var fileBtns = document.querySelectorAll('.ws-file-btn');
+
+      function selectDoc(key) {
+        var item = docs[key];
+        if (!item) return;
+        fileBtns.forEach(function (b) {
+          var isMatch = b.getAttribute('data-ws-doc') === key;
+          if (isMatch) {
+            b.classList.add('bg-surface-secondary', 'text-on-surface');
+            b.classList.remove('text-text-secondary');
+          } else {
+            b.classList.remove('bg-surface-secondary', 'text-on-surface');
+            b.classList.add('text-text-secondary');
+          }
+        });
+        catEl.textContent = item.category;
+        pathEl.textContent = item.path;
+        titleEl.textContent = item.title;
+        descEl.textContent = item.desc;
+        fnEl.textContent = item.fn;
+        fnExpEl.textContent = item.fnExp;
+        codeEl.textContent = item.code;
+        callersEl.textContent = item.callers;
+      }
+
+      fileBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          selectDoc(btn.getAttribute('data-ws-doc'));
+        });
+      });
+
+      document.querySelectorAll('[data-jump-doc]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          selectDoc(btn.getAttribute('data-jump-doc'));
+        });
+      });
+
+      document.querySelectorAll('.folder-toggle').forEach(function (toggle) {
+        toggle.addEventListener('click', function () {
+          var targetId = toggle.getAttribute('data-target');
+          var target = document.getElementById(targetId);
+          if (!target) return;
+          var expanded = toggle.getAttribute('aria-expanded') === 'true';
+          toggle.setAttribute('aria-expanded', expanded ? 'false' : 'true');
+          target.style.display = expanded ? 'none' : '';
+        });
+      });
+
+      var searchInput = document.getElementById('ws-file-search');
+      if (searchInput) {
+        searchInput.addEventListener('input', function () {
+          var q = searchInput.value.trim().toLowerCase();
+          document.querySelectorAll('[data-ws-file]').forEach(function (li) {
+            var name = li.getAttribute('data-ws-file').toLowerCase();
+            li.style.display = !q || name.indexOf(q) !== -1 ? '' : 'none';
+          });
+        });
+      }
+
+      function setupDropdown(btnId, menuId) {
+        var btn = document.getElementById(btnId);
+        var menu = document.getElementById(menuId);
+        if (!btn || !menu) return;
+        btn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          var isHidden = menu.hasAttribute('hidden');
+          if (isHidden) {
+            menu.removeAttribute('hidden');
+            btn.setAttribute('aria-expanded', 'true');
+          } else {
+            menu.setAttribute('hidden', '');
+            btn.setAttribute('aria-expanded', 'false');
+          }
+        });
+      }
+
+      setupDropdown('repo-selector-btn', 'repo-selector-menu');
+      setupDropdown('branch-btn', 'branch-menu');
+      setupDropdown('export-btn', 'export-menu');
+
+      document.querySelectorAll('#export-menu [role="menuitem"]').forEach(function (item) {
+        item.addEventListener('click', function () {
+          showWsToast('Preparing ' + item.querySelector('span').textContent + '...');
+          document.getElementById('export-menu').setAttribute('hidden', '');
+        });
+      });
+
+      document.querySelectorAll('.branch-option').forEach(function (opt) {
+        opt.addEventListener('click', function () {
+          var branch = opt.getAttribute('data-branch');
+          document.getElementById('branch-label').textContent = branch;
+          document.getElementById('branch-menu').setAttribute('hidden', '');
+          document.getElementById('branch-btn').setAttribute('aria-expanded', 'false');
+          showWsToast('Switched branch to ' + branch);
+        });
+      });
+
+      document.addEventListener('click', function () {
+        ['repo-selector-menu', 'branch-menu', 'export-menu'].forEach(function (id) {
+          var el = document.getElementById(id);
+          if (el) el.setAttribute('hidden', '');
+        });
+      });
+
+      var copyBtn = document.getElementById('ws-copy-btn');
+      var copyLabel = document.getElementById('ws-copy-label');
+      if (copyBtn && copyLabel) {
+        copyBtn.addEventListener('click', function () {
+          copyLabel.textContent = 'Copied';
+          showWsToast('Documentation copied as Markdown');
+          setTimeout(function () {
+            copyLabel.textContent = 'Copy';
+          }, 1500);
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>
