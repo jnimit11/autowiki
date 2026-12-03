@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
-import { BrandMark, DropdownMenu, Icon, Modal } from "../ui";
+import { useAuth } from "../../context/AuthContext";
+import { BrandMark, DropdownMenu, Icon, Modal, Toast } from "../ui";
 
 const WORKSPACE_REPOS_FALLBACK = [
   { id: "acme-platform", name: "acme-platform", owner: "acme-labs", branch: "main", active: true },
@@ -9,22 +10,97 @@ const WORKSPACE_REPOS_FALLBACK = [
   { id: "sensegrid", name: "sensegrid", owner: "sensegrid-io", branch: "main" },
 ];
 
+function getInitials(user) {
+  const source = (user?.name || user?.username || "AW").trim();
+  const parts = source.split(/\s+/);
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  }
+  return source.slice(0, 2).toUpperCase();
+}
+
 export function AppShell({
   mode = "workspace",
   repoId = "acme-platform",
   repoOwner = "acme-labs",
   branch = "main",
+  workspaceRepos,
   breadcrumbs = [],
   headerActions,
   sidebarExtra,
   customSidebarContent,
   sidebarFooter,
   rightPanel,
-  user = { initials: "AR", name: "Alex Rivera", email: "alex@acme.dev" },
   children,
 }) {
+  const { user, logout, isLoggingOut } = useAuth();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [logoutError, setLogoutError] = useState("");
   const navigate = useNavigate();
+
+  const sidebarRepos = workspaceRepos ?? WORKSPACE_REPOS_FALLBACK;
+
+  const renderDashboardWorkspaceList = (onNavigate) => (
+    <div className="flex flex-col gap-xs">
+      <span className="px-sm font-label text-label-sm uppercase text-text-secondary">
+        WORKSPACE
+      </span>
+      {sidebarRepos.length === 0 ? (
+        <p className="px-sm py-xs font-body text-body-sm text-text-secondary">
+          No connected repositories
+        </p>
+      ) : (
+        <ul className="flex flex-col gap-xs">
+          {sidebarRepos.map((repo, idx) => {
+            const isReady = repo.status ? repo.status === "READY" : Boolean(repo.active || idx === 0);
+            return (
+              <li key={repo.id}>
+                <Link
+                  to={`/repos/${repo.id}`}
+                  onClick={onNavigate}
+                  className={`flex items-center justify-between px-sm py-xs rounded font-label text-label-md transition-colors duration-state-change ${
+                    idx === 0
+                      ? "bg-surface-secondary/70 border border-border text-on-surface"
+                      : "text-text-secondary hover:bg-surface-secondary/50 hover:text-on-surface"
+                  }`}
+                >
+                  <span className="inline-flex items-center gap-sm min-w-0">
+                    <Icon
+                      name="account_tree"
+                      className={`text-[16px] shrink-0 ${idx === 0 ? "text-primary" : ""}`}
+                    />
+                    <span className="truncate">{repo.name}</span>
+                  </span>
+                  {isReady && (
+                    <span
+                      className="w-1.5 h-1.5 rounded-full bg-success shrink-0"
+                      title="Ready"
+                    />
+                  )}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+
+  const handleLogout = async () => {
+    setLogoutError("");
+    try {
+      await logout();
+      setDrawerOpen(false);
+      navigate("/", { replace: true });
+    } catch (err) {
+      setLogoutError(err?.message || "Unable to sign out right now.");
+    }
+  };
+
+  const displayName = user?.name || user?.username || "GitHub User";
+  const displaySubtext =
+    user?.email || (user?.username ? `@${user.username}` : "");
+  const initials = getInitials(user);
 
   const workspaceNavItems = [
     { to: `/repos/${repoId}`, label: "Overview", icon: "dashboard", end: true },
@@ -169,37 +245,43 @@ export function AppShell({
       >
         <div className="flex flex-col gap-lg flex-1">
           {customSidebarContent ? customSidebarContent(() => setDrawerOpen(false)) : renderNavLinks(() => setDrawerOpen(false))}
-          {mode === "dashboard" && (
-            <div className="flex flex-col gap-xs">
-              <span className="px-sm font-label text-label-sm uppercase text-text-secondary">
-                WORKSPACE
-              </span>
-              <ul className="flex flex-col gap-xs">
-                {WORKSPACE_REPOS_FALLBACK.map((repo, idx) => (
-                  <li key={repo.id}>
-                    <Link
-                      to={`/repos/${repo.id}`}
-                      onClick={() => setDrawerOpen(false)}
-                      className={`flex items-center justify-between px-sm py-xs rounded font-label text-label-md transition-colors duration-state-change ${
-                        idx === 0
-                          ? "bg-surface-secondary/70 border border-border text-on-surface"
-                          : "text-text-secondary hover:bg-surface-secondary/50 hover:text-on-surface"
-                      }`}
-                    >
-                      <span className="inline-flex items-center gap-sm min-w-0">
-                        <Icon
-                          name="account_tree"
-                          className={`text-[16px] shrink-0 ${idx === 0 ? "text-primary" : ""}`}
-                        />
-                        <span className="truncate">{repo.name}</span>
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
+          {mode === "dashboard" && renderDashboardWorkspaceList(() => setDrawerOpen(false))}
           {sidebarExtra}
+          <div className="pt-md mt-auto border-t border-border flex items-center justify-between gap-sm">
+            <div className="flex items-center gap-sm min-w-0">
+              {user?.avatarUrl ? (
+                <img
+                  src={user.avatarUrl}
+                  alt={displayName}
+                  className="w-8 h-8 rounded-full border border-border object-cover shrink-0"
+                />
+              ) : (
+                <span className="w-8 h-8 rounded-full bg-surface-secondary border border-border flex items-center justify-center font-label text-label-md text-primary shrink-0">
+                  {initials}
+                </span>
+              )}
+              <div className="min-w-0">
+                <p className="font-label text-label-md text-on-surface truncate">
+                  {displayName}
+                </p>
+                {displaySubtext && (
+                  <p className="font-body text-body-sm text-text-secondary truncate">
+                    {displaySubtext}
+                  </p>
+                )}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={handleLogout}
+              disabled={isLoggingOut}
+              aria-label="Sign out"
+              title="Sign out"
+              className="p-xs rounded text-text-secondary hover:text-on-surface hover:bg-surface-secondary transition-colors duration-state-change shrink-0"
+            >
+              <Icon name="logout" className="text-[18px]" />
+            </button>
+          </div>
         </div>
       </Modal>
 
@@ -214,41 +296,7 @@ export function AppShell({
 
           {customSidebarContent ? customSidebarContent() : renderNavLinks()}
 
-          {mode === "dashboard" && (
-            <div className="flex flex-col gap-xs">
-              <span className="px-sm font-label text-label-sm uppercase text-text-secondary">
-                WORKSPACE
-              </span>
-              <ul className="flex flex-col gap-xs">
-                {WORKSPACE_REPOS_FALLBACK.map((repo, idx) => (
-                  <li key={repo.id}>
-                    <Link
-                      to={`/repos/${repo.id}`}
-                      className={`flex items-center justify-between px-sm py-xs rounded font-label text-label-md transition-colors duration-state-change ${
-                        idx === 0
-                          ? "bg-surface-secondary/70 border border-border text-on-surface"
-                          : "text-text-secondary hover:bg-surface-secondary/50 hover:text-on-surface"
-                      }`}
-                    >
-                      <span className="inline-flex items-center gap-sm min-w-0">
-                        <Icon
-                          name="account_tree"
-                          className={`text-[16px] shrink-0 ${idx === 0 ? "text-primary" : ""}`}
-                        />
-                        <span className="truncate">{repo.name}</span>
-                      </span>
-                      {repo.active && (
-                        <span
-                          className="w-1.5 h-1.5 rounded-full bg-success shrink-0"
-                          title="Active"
-                        />
-                      )}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
+          {mode === "dashboard" && renderDashboardWorkspaceList()}
 
           {sidebarExtra}
         </div>
@@ -258,27 +306,49 @@ export function AppShell({
           sidebarFooter
         ) : (
           <div className="flex flex-col gap-sm pt-md border-t border-border">
-            {mode === "dashboard" && (
+            {mode === "dashboard" && sidebarRepos[0]?.id && (
               <Link
-                to={`/repos/${repoId}/settings`}
+                to={`/repos/${sidebarRepos[0].id}/settings`}
                 className="flex items-center gap-sm px-sm py-xs rounded text-text-secondary hover:bg-surface-secondary/60 hover:text-on-surface font-label text-label-md transition-colors duration-state-change"
               >
                 <Icon name="settings" className="text-[18px]" />
                 <span>Settings</span>
               </Link>
             )}
-            <div className="flex items-center gap-sm px-xs py-xs">
-              <span className="w-8 h-8 rounded-full bg-surface-secondary border border-border flex items-center justify-center font-label text-label-md text-primary shrink-0">
-                {user.initials}
-              </span>
-              <div className="min-w-0">
-                <p className="font-label text-label-md text-on-surface truncate">
-                  {user.name}
-                </p>
-                <p className="font-body text-body-sm text-text-secondary truncate">
-                  {user.email}
-                </p>
+            <div className="flex items-center justify-between gap-sm px-xs py-xs">
+              <div className="flex items-center gap-sm min-w-0">
+                {user?.avatarUrl ? (
+                  <img
+                    src={user.avatarUrl}
+                    alt={displayName}
+                    className="w-8 h-8 rounded-full border border-border object-cover shrink-0"
+                  />
+                ) : (
+                  <span className="w-8 h-8 rounded-full bg-surface-secondary border border-border flex items-center justify-center font-label text-label-md text-primary shrink-0">
+                    {initials}
+                  </span>
+                )}
+                <div className="min-w-0">
+                  <p className="font-label text-label-md text-on-surface truncate">
+                    {displayName}
+                  </p>
+                  {displaySubtext && (
+                    <p className="font-body text-body-sm text-text-secondary truncate">
+                      {displaySubtext}
+                    </p>
+                  )}
+                </div>
               </div>
+              <button
+                type="button"
+                onClick={handleLogout}
+                disabled={isLoggingOut}
+                aria-label="Sign out"
+                title="Sign out"
+                className="p-xs rounded text-text-secondary hover:text-on-surface hover:bg-surface-secondary transition-colors duration-state-change shrink-0"
+              >
+                <Icon name="logout" className="text-[18px]" />
+              </button>
             </div>
           </div>
         )}
@@ -320,6 +390,11 @@ export function AppShell({
       </div>
 
       {rightPanel}
+      <Toast
+        message={logoutError}
+        variant="error"
+        onDismiss={() => setLogoutError("")}
+      />
     </div>
   );
 }

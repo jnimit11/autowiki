@@ -1,7 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { consumePostAuthRedirect, useAuth } from "../context/AuthContext";
 import { MarketingNavbar } from "../components/layout/MarketingNavbar";
 import { MarketingFooter } from "../components/layout/MarketingFooter";
-import { BrandMark, Button, Card, Icon, SearchInput, StatusBadge } from "../components/ui";
+import { Button, Card, Icon, SearchInput, StatusBadge } from "../components/ui";
 
 const PREVIEW_DOCS = {
   auth: {
@@ -64,6 +66,20 @@ const PREVIEW_FILES = [
 ];
 
 export function LandingPage() {
+  const {
+    isAuthenticated,
+    isLoading,
+    loginWithGitHub,
+    error: authApiError,
+    sessionNotice,
+    clearSessionNotice,
+    refreshSession,
+  } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [oauthError, setOauthError] = useState(null);
+
   const [activeNavSection, setActiveNavSection] = useState("getting-started");
   const [selectedDocKey, setSelectedDocKey] = useState("auth");
   const [fileQuery, setFileQuery] = useState("");
@@ -71,6 +87,48 @@ export function LandingPage() {
 
   const activeDoc = PREVIEW_DOCS[selectedDocKey] || PREVIEW_DOCS.auth;
   const normalizedQuery = fileQuery.trim().toLowerCase();
+
+  useEffect(() => {
+    const callbackError = searchParams.get("authError");
+    if (callbackError) {
+      setOauthError(callbackError);
+      const nextParams = new URLSearchParams(searchParams);
+      nextParams.delete("authError");
+      setSearchParams(nextParams, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      const target = consumePostAuthRedirect();
+      if (target) {
+        navigate(target, { replace: true });
+      }
+    }
+  }, [isAuthenticated, navigate]);
+
+  const intendedDestination =
+    typeof location.state?.from === "string" && location.state.from.startsWith("/")
+      ? location.state.from
+      : "/dashboard";
+
+  const handleConnectGitHub = () => {
+    if (isAuthenticated) {
+      navigate(intendedDestination);
+      return;
+    }
+    loginWithGitHub(intendedDestination);
+  };
+
+  const bannerMessage =
+    oauthError ||
+    authApiError ||
+    sessionNotice ||
+    (location.state?.authRequired && !isLoading && !isAuthenticated
+      ? "Sign in with GitHub to access your repositories and workspace."
+      : null);
+
+  const isErrorBanner = Boolean(oauthError || authApiError);
 
   const handleCopy = () => {
     setCopied(true);
@@ -85,9 +143,52 @@ export function LandingPage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-background text-on-background font-body antialiased">
-      <MarketingNavbar />
+      <MarketingNavbar onAuthAction={handleConnectGitHub} />
 
       <main id="top" className="flex-1">
+        {bannerMessage && (
+          <div className="max-w-3xl mx-auto px-md md:px-2xl pt-lg">
+            <div
+              role="alert"
+              className={`flex items-center justify-between gap-md px-md py-sm rounded-md border ${
+                isErrorBanner
+                  ? "bg-error-container border-error/30 text-on-error-container"
+                  : "bg-surface border-border text-on-surface shadow-card"
+              }`}
+            >
+              <div className="flex items-center gap-sm min-w-0">
+                <Icon
+                  name={isErrorBanner ? "error" : "info"}
+                  className={`text-[18px] shrink-0 ${
+                    isErrorBanner ? "text-error" : "text-primary"
+                  }`}
+                />
+                <span className="font-body text-body-sm">{bannerMessage}</span>
+              </div>
+              <div className="flex items-center gap-xs shrink-0">
+                {authApiError && (
+                  <Button variant="secondary" size="xs" onClick={refreshSession}>
+                    Retry
+                  </Button>
+                )}
+                <button
+                  type="button"
+                  aria-label="Dismiss notice"
+                  onClick={() => {
+                    setOauthError(null);
+                    clearSessionNotice();
+                    if (location.state?.authRequired) {
+                      navigate(location.pathname, { replace: true, state: null });
+                    }
+                  }}
+                  className="text-text-secondary hover:text-on-surface p-xs rounded"
+                >
+                  <Icon name="close" className="text-[16px]" />
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
         {/* Hero Section */}
         <section className="max-w-7xl mx-auto px-md md:px-2xl pt-2xl md:pt-3xl pb-2xl text-center">
           <div className="max-w-3xl mx-auto flex flex-col items-center gap-lg">
@@ -108,9 +209,9 @@ export function LandingPage() {
             </p>
 
             <div className="flex flex-wrap items-center justify-center gap-md pt-xs">
-              <Button to="/dashboard" variant="primary" size="lg" className="gap-sm">
+              <Button variant="primary" size="lg" onClick={handleConnectGitHub} className="gap-sm">
                 <Icon name="account_tree" className="text-[18px]" />
-                <span>Connect GitHub</span>
+                <span>{isAuthenticated ? "Open dashboard" : "Connect GitHub"}</span>
                 <Icon name="arrow_forward" className="text-[18px]" />
               </Button>
 
@@ -516,8 +617,8 @@ export function LandingPage() {
               </div>
             </div>
 
-            <Button to="/dashboard" variant="primary" size="lg" className="gap-sm shrink-0">
-              <span>Get early access</span>
+            <Button variant="primary" size="lg" onClick={handleConnectGitHub} className="gap-sm shrink-0">
+              <span>{isAuthenticated ? "Open dashboard" : "Get early access"}</span>
               <Icon name="arrow_forward" className="text-[18px]" />
             </Button>
           </Card>
