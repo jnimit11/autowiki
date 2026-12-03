@@ -13,10 +13,15 @@ enum RepoStatus {
   FAILED
 }
 
+enum ChatRole {
+  USER
+  ASSISTANT
+}
+
 model User {
-  id                String       @id @default(cuid())
-  githubId          Int          @unique
-  username          String       @unique
+  id                String        @id @default(cuid())
+  githubId          Int           @unique
+  username          String        @unique
   name              String?
   email             String?
   avatarUrl         String?
@@ -24,8 +29,9 @@ model User {
   githubTokenScope  String?
   sessions          Session[]
   repositories      Repository[]
-  createdAt         DateTime     @default(now())
-  updatedAt         DateTime     @updatedAt
+  chatSessions      ChatSession[]
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
 }
 
 model Session {
@@ -40,24 +46,26 @@ model Session {
 }
 
 model Repository {
-  id                String     @id @default(cuid())
+  id                String        @id @default(cuid())
   githubRepoId      Int
   owner             String
   name              String
   fullName          String
-  defaultBranch     String     @default("main")
-  isPrivate         Boolean    @default(false)
+  defaultBranch     String        @default("main")
+  isPrivate         Boolean       @default(false)
   pineconeNamespace String?
-  status            RepoStatus @default(PENDING)
-  fileCount         Int        @default(0)
-  chunkCount        Int        @default(0)
+  status            RepoStatus    @default(PENDING)
+  fileCount         Int           @default(0)
+  chunkCount        Int           @default(0)
+  lastCommitSha     String?
   errorMessage      String?
   lastIndexedAt     DateTime?
   userId            String
-  user              User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user              User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   wikiPages         WikiPage[]
-  createdAt         DateTime   @default(now())
-  updatedAt         DateTime   @updatedAt
+  chatSessions      ChatSession[]
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
 
   @@unique([userId, fullName])
 }
@@ -66,11 +74,39 @@ model WikiPage {
   id           String     @id @default(cuid())
   slug         String
   title        String
+  summary      String?
   content      String
+  order        Int        @default(0)
   repositoryId String
   repository   Repository @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
 
   @@unique([repositoryId, slug])
+}
+
+model ChatSession {
+  id           String        @id @default(cuid())
+  title        String        @default("New Chat")
+  repositoryId String
+  repository   Repository    @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+  userId       String
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages     ChatMessage[]
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  @@index([repositoryId, userId])
+}
+
+model ChatMessage {
+  id            String      @id @default(cuid())
+  role          ChatRole
+  content       String
+  sources       String[]    @default([])
+  chatSessionId String
+  chatSession   ChatSession @relation(fields: [chatSessionId], references: [id], onDelete: Cascade)
+  createdAt     DateTime    @default(now())
+
+  @@index([chatSessionId, createdAt])
 }

@@ -8,7 +8,7 @@ import {
     scanRepositoryFiles,
     splitRepoFilesIntoDocuments,
 } from "../../lib/scanner.js";
-import { generateRepositoryOverview } from "../../lib/rag.js";
+import { generateRepositoryWikiPages } from "../../lib/rag.js";
 
 function maybeWrapRateLimitError(error) {
     const status = error?.status;
@@ -148,38 +148,55 @@ export const indexRepo = inngest.createFunction(
                 await vectorStore.addDocuments(documents);
             }
 
-            const overviewContent = await generateRepositoryOverview({
+            const wikiPages = await generateRepositoryWikiPages({
                 repoFullName: repoContext.fullName,
                 branch: scanResult.repoMeta.defaultBranch,
                 files: scanResult.files,
             });
 
-            if (overviewContent) {
-                await prisma.wikiPage.upsert({
-                    where: {
-                        repositoryId_slug: {
+            if (wikiPages.length > 0) {
+                const generatedSlugs = wikiPages.map((page) => page.slug);
+                await prisma.$transaction([
+                    prisma.wikiPage.deleteMany({
+                        where: {
                             repositoryId: repoContext.id,
-                            slug: "overview",
+                            slug: { notIn: generatedSlugs },
                         },
-                    },
-                    update: {
-                        title: `${repoContext.fullName} Overview`,
-                        content: overviewContent,
-                    },
-                    create: {
-                        repositoryId: repoContext.id,
-                        slug: "overview",
-                        title: `${repoContext.fullName} Overview`,
-                        content: overviewContent,
-                    },
-                });
+                    }),
+                    ...wikiPages.map((page) =>
+                        prisma.wikiPage.upsert({
+                            where: {
+                                repositoryId_slug: {
+                                    repositoryId: repoContext.id,
+                                    slug: page.slug,
+                                },
+                            },
+                            update: {
+                                title: page.title,
+                                summary: page.summary,
+                                order: page.order,
+                                content: page.content,
+                            },
+                            create: {
+                                repositoryId: repoContext.id,
+                                slug: page.slug,
+                                title: page.title,
+                                summary: page.summary,
+                                order: page.order,
+                                content: page.content,
+                            },
+                        })
+                    ),
+                ]);
             }
 
             return {
                 fileCount: scanResult.files.length,
                 chunkCount: documents.length,
+                wikiPageCount: wikiPages.length,
                 namespace: repoContext.namespace,
                 defaultBranch: scanResult.repoMeta.defaultBranch,
+                commitSha: scanResult.repoMeta.commitSha,
             };
         });
 
@@ -192,6 +209,7 @@ export const indexRepo = inngest.createFunction(
                     pineconeNamespace: summary.namespace,
                     fileCount: summary.fileCount,
                     chunkCount: summary.chunkCount,
+                    lastCommitSha: summary.commitSha,
                     errorMessage: null,
                     lastIndexedAt: new Date(),
                 },

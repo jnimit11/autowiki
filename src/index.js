@@ -7,6 +7,7 @@ import { inngest, functions } from "./inngest/index.js";
 import authRouter from "./routes/auth.js";
 import githubRouter from "./routes/github.js";
 import reposRouter from "./routes/repos.js";
+import webhooksRouter from "./routes/webhooks.js";
 
 const app = express();
 const port = Number(process.env.PORT) || 3000;
@@ -18,6 +19,9 @@ app.use(
     })
 );
 app.use(cookieParser());
+
+// Mount webhooks before express.json() so HMAC verification receives raw request bytes.
+app.use("/api/webhooks", webhooksRouter);
 app.use(express.json());
 
 app.use("/api/inngest", serve({ client: inngest, functions }));

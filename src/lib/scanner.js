@@ -177,10 +177,17 @@ export async function scanRepositoryFiles({ accessToken, owner, repo, branch }) 
     const { data: repoData } = await octokit.rest.repos.get({ owner, repo });
     const targetBranch = branch || repoData.default_branch || "main";
 
+    const { data: branchData } = await octokit.rest.repos.getBranch({
+        owner,
+        repo,
+        branch: targetBranch,
+    });
+    const commitSha = branchData?.commit?.sha || null;
+
     const { data: treeData } = await octokit.rest.git.getTree({
         owner,
         repo,
-        tree_sha: targetBranch,
+        tree_sha: commitSha || targetBranch,
         recursive: "1",
     });
 
@@ -238,6 +245,7 @@ export async function scanRepositoryFiles({ accessToken, owner, repo, branch }) 
             fullName: repoData.full_name,
             defaultBranch: targetBranch,
             isPrivate: repoData.private,
+            commitSha,
         },
         truncated: Boolean(treeData.truncated),
         files,
