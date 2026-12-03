@@ -9,3 +9,14 @@ coverage/
 npm-debug.log*
 .DS_Store
 .vscode/
+
+# Original Stitch design references (kept locally)
+frontend/autowiki_landing_page/
+frontend/autowiki_dashboard/
+frontend/autowiki_repository_workspace/
+frontend/autowiki_wiki_documentation/
+frontend/autowiki_ask_repository/
+frontend/autowiki_indexed_files/
+frontend/autowiki_index_history/
+frontend/autowiki_repository_settings/
+frontend/autowiki_design_system.md
