@@ -1,0 +1,59 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum RepoStatus {
+  PENDING
+  INDEXING
+  READY
+  FAILED
+}
+
+model User {
+  id                String       @id @default(cuid())
+  githubId          Int          @unique
+  username          String       @unique
+  name              String?
+  email             String?
+  avatarUrl         String?
+  githubAccessToken String?
+  githubTokenScope  String?
+  sessions          Session[]
+  repositories      Repository[]
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model Repository {
+  id                String     @id @default(cuid())
+  githubRepoId      Int
+  owner             String
+  name              String
+  fullName          String
+  defaultBranch     String     @default("main")
+  isPrivate         Boolean    @default(false)
+  pineconeNamespace String?
+  status            RepoStatus @default(PENDING)
+  lastIndexedAt     DateTime?
+  userId            String
+  user              User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+
+  @@unique([userId, fullName])
+}
