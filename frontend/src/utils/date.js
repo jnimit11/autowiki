@@ -21,3 +21,20 @@ export function formatRelativeTime(isoString) {
 
   return date.toLocaleDateString();
 }
+
+/**
+ * Formats an ISO timestamp string into a readable local date & time label.
+ * Returns null if the input is missing or invalid.
+ */
+export function formatDateTime(isoString) {
+  if (!isoString) return null;
+  const date = new Date(isoString);
+  if (Number.isNaN(date.getTime())) return null;
+  return date.toLocaleString(undefined, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}

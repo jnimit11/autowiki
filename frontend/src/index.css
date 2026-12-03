@@ -43,6 +43,12 @@
 .autowiki-prose h3 {
   @apply font-title text-title-md text-on-surface mt-md mb-xs;
 }
+.autowiki-prose h4 {
+  @apply font-label text-label-lg text-on-surface mt-md mb-xs;
+}
+.autowiki-prose hr {
+  @apply border-0 border-t border-border my-lg;
+}
 .autowiki-prose p {
   @apply font-body text-body-md text-on-surface leading-relaxed mb-sm;
 }
@@ -67,8 +73,11 @@
 .autowiki-prose blockquote {
   @apply bg-surface-secondary border border-border rounded-md p-md text-body-sm text-text-secondary mb-md;
 }
+.autowiki-prose blockquote > p:last-child {
+  @apply mb-0;
+}
 .autowiki-prose table {
-  @apply w-full text-left border-collapse border border-border rounded-md overflow-hidden mb-md;
+  @apply w-full text-left border-collapse border border-border rounded-md overflow-hidden;
 }
 .autowiki-prose th {
   @apply px-md py-sm bg-surface-secondary/60 border-b border-border font-label text-label-sm uppercase text-text-secondary;

@@ -22,6 +22,7 @@ function getInitials(user) {
 export function AppShell({
   mode = "workspace",
   repoId = "acme-platform",
+  repoName,
   repoOwner = "acme-labs",
   branch = "main",
   workspaceRepos,
@@ -39,6 +40,7 @@ export function AppShell({
   const navigate = useNavigate();
 
   const sidebarRepos = workspaceRepos ?? WORKSPACE_REPOS_FALLBACK;
+  const activeRepoLabel = repoName || repoId;
 
   const renderDashboardWorkspaceList = (onNavigate) => (
     <div className="flex flex-col gap-xs">
@@ -190,36 +192,51 @@ export function AppShell({
     );
   };
 
-  const renderRepoSelector = () => (
-    <DropdownMenu
-      align="left"
-      menuWidthClass="w-full"
-      selectedValue={repoId}
-      items={WORKSPACE_REPOS_FALLBACK.map((r) => ({ value: r.id, label: r.name }))}
-      onSelect={(item) => navigate(`/repos/${item.value}`)}
-      trigger={({ open }) => (
-        <button
-          type="button"
-          aria-haspopup="true"
-          aria-expanded={open}
-          className="w-full flex items-center justify-between p-sm rounded bg-background border border-border hover:border-sage transition-colors duration-state-change text-left"
-        >
-          <div className="flex items-center gap-sm min-w-0">
-            <span className="w-7 h-7 rounded bg-surface border border-border flex items-center justify-center text-primary shrink-0">
-              <Icon name="account_tree" className="text-[16px]" />
-            </span>
-            <div className="min-w-0">
-              <p className="font-label text-label-md text-on-surface truncate">{repoId}</p>
-              <p className="font-code text-code-sm text-text-secondary truncate">
-                {repoOwner} · {branch}
-              </p>
+  const renderRepoSelector = () => {
+    const selectorRepos =
+      workspaceRepos !== undefined
+        ? workspaceRepos.length > 0
+          ? workspaceRepos
+          : [{ id: repoId, name: activeRepoLabel }]
+        : WORKSPACE_REPOS_FALLBACK;
+
+    return (
+      <DropdownMenu
+        align="left"
+        menuWidthClass="w-full"
+        selectedValue={repoId}
+        items={selectorRepos.map((r) => ({ value: r.id, label: r.name || r.fullName || r.id }))}
+        onSelect={(item) => {
+          if (item.value && item.value !== repoId) {
+            navigate(`/repos/${item.value}`);
+          }
+        }}
+        trigger={({ open }) => (
+          <button
+            type="button"
+            aria-haspopup="true"
+            aria-expanded={open}
+            className="w-full flex items-center justify-between p-sm rounded bg-background border border-border hover:border-sage transition-colors duration-state-change text-left"
+          >
+            <div className="flex items-center gap-sm min-w-0">
+              <span className="w-7 h-7 rounded bg-surface border border-border flex items-center justify-center text-primary shrink-0">
+                <Icon name="account_tree" className="text-[16px]" />
+              </span>
+              <div className="min-w-0">
+                <p className="font-label text-label-md text-on-surface truncate">
+                  {activeRepoLabel}
+                </p>
+                <p className="font-code text-code-sm text-text-secondary truncate">
+                  {repoOwner ? `${repoOwner}${branch ? ` · ${branch}` : ""}` : branch}
+                </p>
+              </div>
             </div>
-          </div>
-          <Icon name="unfold_more" className="text-[16px] text-text-secondary shrink-0" />
-        </button>
-      )}
-    />
-  );
+            <Icon name="unfold_more" className="text-[16px] text-text-secondary shrink-0" />
+          </button>
+        )}
+      />
+    );
+  };
 
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-background text-on-background font-body antialiased">
@@ -241,7 +258,7 @@ export function AppShell({
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
         variant="drawer"
-        title={mode === "dashboard" ? "autowiki." : repoId}
+        title={mode === "dashboard" ? "autowiki." : activeRepoLabel}
       >
         <div className="flex flex-col gap-lg flex-1">
           {customSidebarContent ? customSidebarContent(() => setDrawerOpen(false)) : renderNavLinks(() => setDrawerOpen(false))}

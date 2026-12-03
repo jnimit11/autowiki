@@ -1,504 +1,753 @@
-import { useState } from "react";
-import { useParams } from "react-router-dom";
+import { useCallback, useEffect, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import { reposApi } from "../services/api";
+import { useAuth } from "../context/AuthContext";
+import { formatDateTime, formatRelativeTime } from "../utils/date";
 import { AppShell } from "../components/layout/AppShell";
-import { Button, Card, DropdownMenu, Icon, SearchInput, StatusBadge, Toast } from "../components/ui";
+import { Button, Card, Icon, StatusBadge, Toast } from "../components/ui";
 
-const WORKSPACE_DOCS = {
-  auth: {
-    category: "AUTHENTICATION",
-    path: "src/lib/auth.ts",
-    title: "Sessions that just work.",
-    desc: "Handles the full lifecycle of user sessions, from creation through secure validation across server routes and edge middleware.",
-    fn: "createSession(userID)",
-    fnExp: "Creates a new session for the specified user, signs the payload with HMAC-SHA256, and returns a short-lived session token.",
-    code: 'const session = await createSession(\n  user.id\n)\n// returns { token, expiresAt, userId }',
-    callers: "Invoked by src/routes/api.ts during sign-in and verified on every request by src/lib/middleware.ts.",
-  },
-  middleware: {
-    category: "SECURITY",
-    path: "src/lib/middleware.ts",
-    title: "Every request, verified.",
-    desc: "Intercepts incoming requests to validate session cookies and attach authenticated user context before handlers execute.",
-    fn: "requireSession(request)",
-    fnExp: "Parses the signed cookie header, checks expiration, and returns the verified session object or throws UnauthorizedError.",
-    code: 'export async function requireSession(req: Request) {\n  return verifyToken(req.headers.get("cookie"))\n}',
-    callers: "Applied to all protected endpoints under src/routes/api.ts.",
-  },
-  session: {
-    category: "STORAGE",
-    path: "src/lib/session.ts",
-    title: "Deterministic session persistence.",
-    desc: "Provides an encrypted key-value adapter for storing active session metadata and revocation lists.",
-    fn: "revokeSession(sessionId)",
-    fnExp: "Marks the given session identifier as revoked and clears associated edge cache entries.",
-    code: "await revokeSession(currentSession.id)",
-    callers: "Called by sign-out handlers in src/routes/api.ts.",
-  },
-  button: {
-    category: "UI PRIMITIVES",
-    path: "src/components/Button.tsx",
-    title: "Consistent actions everywhere.",
-    desc: "Accessible button primitive supporting primary, secondary, and ghost variants with unified focus rings.",
-    fn: '<Button variant="primary" />',
-    fnExp: "Renders a keyboard-navigable button element mapped to AutoWiki design tokens.",
-    code: '<Button variant="primary" size="md">\n  Connect GitHub\n</Button>',
-    callers: "Used across Navigation.tsx and repository action toolbars.",
-  },
-  navigation: {
-    category: "LAYOUT",
-    path: "src/components/Navigation.tsx",
-    title: "Calm top-level orientation.",
-    desc: "Responsive header bar linking product sections, repository switchers, and primary actions.",
-    fn: "<Navigation items={links} />",
-    fnExp: "Renders brand mark, centered links, and mobile drawer trigger.",
-    code: '<Navigation brand="autowiki." />',
-    callers: "Mounted in the root application layout.",
-  },
-  api: {
-    category: "ROUTING",
-    path: "src/routes/api.ts",
-    title: "Typed API endpoints.",
-    desc: "Centralized route definitions for authentication, repository sync webhooks, and wiki exports.",
-    fn: "registerRoutes(app)",
-    fnExp: "Binds validated request handlers with session middleware.",
-    code: 'app.post("/api/sessions", handleCreateSession)',
-    callers: "Initialized at server startup.",
-  },
-  package: {
-    category: "CONFIGURATION",
-    path: "package.json",
-    title: "Workspace manifest & scripts.",
-    desc: "Defines runtime dependencies, TypeScript build targets, and test commands for acme-platform.",
-    fn: "npm run build",
-    fnExp: "Compiles TypeScript sources and verifies production bundles.",
-    code: '{\n  "name": "acme-platform",\n  "private": true\n}',
-    callers: "Read by CI workflows and local package managers.",
-  },
+const STATUS_META = {
+  READY: { badge: "success", label: "Synced" },
+  INDEXING: { badge: "indexing", label: "Indexing" },
+  PENDING: { badge: "neutral", label: "Queued" },
+  FAILED: { badge: "error", label: "Failed" },
 };
 
-const FILE_FOLDERS = [
-  {
-    name: "components",
-    files: [
-      { key: "button", name: "Button.tsx", tag: "component" },
-      { key: "navigation", name: "Navigation.tsx", tag: "component" },
-    ],
-  },
-  {
-    name: "lib",
-    files: [
-      { key: "auth", name: "auth.ts", tag: "createSession" },
-      { key: "middleware", name: "middleware.ts", tag: "function" },
-      { key: "session", name: "session.ts", tag: "store" },
-    ],
-  },
-  {
-    name: "routes",
-    files: [{ key: "api", name: "api.ts", tag: "router" }],
-  },
-];
+function getIndexingPanelMeta(repo) {
+  if (repo.status === "READY") {
+    return {
+      icon: "auto_awesome",
+      iconBox: "bg-surface-secondary border-border text-primary",
+      title: "Repository indexed",
+      description: `${repo.fileCount} files indexed across ${repo.chunkCount} chunks.`,
+    };
+  }
+  if (repo.status === "INDEXING") {
+    return {
+      icon: "sync",
+      iconBox: "bg-surface-secondary border-border text-primary",
+      title: "Indexing in progress",
+      description: `Scanning files and generating embeddings on ${repo.defaultBranch}.`,
+    };
+  }
+  if (repo.status === "FAILED") {
+    return {
+      icon: "error",
+      iconBox: "bg-error-container border-error/30 text-error",
+      title: "Indexing failed",
+      description:
+        repo.errorMessage || `Indexing failed on branch ${repo.defaultBranch}.`,
+    };
+  }
+  return {
+    icon: "schedule",
+    iconBox: "bg-surface-secondary border-border text-primary",
+    title: "Queued for indexing",
+    description: `Waiting for background indexing worker on ${repo.defaultBranch}.`,
+  };
+}
 
 export function RepositoryWorkspacePage() {
-  const { repoId = "acme-platform" } = useParams();
-  const [branch, setBranch] = useState("main");
-  const [fileSearch, setFileSearch] = useState("");
-  const [selectedDocKey, setSelectedDocKey] = useState("auth");
-  const [expandedFolders, setExpandedFolders] = useState({
-    src: true,
-    components: true,
-    lib: true,
-    routes: true,
-  });
-  const [copied, setCopied] = useState(false);
-  const [toastMsg, setToastMsg] = useState("");
+  const { repoId } = useParams();
+  const navigate = useNavigate();
+  const { loginWithGitHub } = useAuth();
 
-  const activeDoc = WORKSPACE_DOCS[selectedDocKey] || WORKSPACE_DOCS.auth;
-  const query = fileSearch.trim().toLowerCase();
+  const [repository, setRepository] = useState(null);
+  const [workspaceRepos, setWorkspaceRepos] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [retryingIndex, setRetryingIndex] = useState(false);
+  const [error, setError] = useState(null);
+  const [errorStatus, setErrorStatus] = useState(null);
+  const [toast, setToast] = useState({ message: "", variant: "success" });
 
-  const showToast = (msg) => {
-    setToastMsg(msg);
-    setTimeout(() => setToastMsg(""), 2400);
+  const showToast = useCallback((message, variant = "success") => {
+    setToast({ message, variant });
+  }, []);
+
+  useEffect(() => {
+    if (!toast.message) return undefined;
+    const timer = setTimeout(() => setToast({ message: "", variant: "success" }), 3000);
+    return () => clearTimeout(timer);
+  }, [toast.message]);
+
+  // Load repository list for the AppShell workspace selector dropdown.
+  useEffect(() => {
+    let cancelled = false;
+    reposApi
+      .list()
+      .then((data) => {
+        if (!cancelled && Array.isArray(data?.repositories)) {
+          setWorkspaceRepos(data.repositories);
+        }
+      })
+      .catch(() => {
+        // Non-blocking: sidebar selector falls back gracefully if list fails.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [repoId]);
+
+  const fetchRepository = useCallback(
+    async ({ silent = false, showSuccessToast = false } = {}) => {
+      if (!repoId) {
+        setLoading(true);
+        setError(null);
+        setErrorStatus(null);
+        try {
+          const listData = await reposApi.list();
+          const firstRepo = Array.isArray(listData?.repositories)
+            ? listData.repositories[0]
+            : null;
+          if (firstRepo?.id) {
+            navigate(`/repos/${firstRepo.id}`, { replace: true });
+            return;
+          }
+          setRepository(null);
+          setError("No connected repositories found. Connect one from your dashboard.");
+          setErrorStatus(404);
+        } catch (err) {
+          setError(err?.message || "Failed to load repositories.");
+          setErrorStatus(err?.status ?? null);
+        } finally {
+          setLoading(false);
+        }
+        return;
+      }
+
+      if (!silent) {
+        setLoading(true);
+        setError(null);
+        setErrorStatus(null);
+      } else {
+        setRefreshing(true);
+      }
+
+      try {
+        const data = await reposApi.getById(repoId);
+        const fetched = data?.repository || null;
+        if (!fetched) {
+          setRepository(null);
+          setError("Repository not found.");
+          setErrorStatus(404);
+        } else {
+          setRepository(fetched);
+          setError(null);
+          setErrorStatus(null);
+          if (showSuccessToast) {
+            showToast("Repository status refreshed", "success");
+          }
+        }
+      } catch (err) {
+        if (!silent) {
+          setRepository(null);
+          setError(err?.message || "Failed to load repository details.");
+          setErrorStatus(err?.status ?? null);
+        } else {
+          showToast(err?.message || "Failed to refresh repository.", "error");
+        }
+      } finally {
+        if (!silent) {
+          setLoading(false);
+        } else {
+          setRefreshing(false);
+        }
+      }
+    },
+    [repoId, navigate, showToast]
+  );
+
+  // Immediately clear stale repository state when `repoId` changes before fetching the new one.
+  useEffect(() => {
+    let cancelled = false;
+    setRepository(null);
+    setError(null);
+    setErrorStatus(null);
+    setLoading(true);
+
+    const run = async () => {
+      if (!repoId) {
+        try {
+          const listData = await reposApi.list();
+          if (cancelled) return;
+          const firstRepo = Array.isArray(listData?.repositories)
+            ? listData.repositories[0]
+            : null;
+          if (firstRepo?.id) {
+            navigate(`/repos/${firstRepo.id}`, { replace: true });
+            return;
+          }
+          setError("No connected repositories found. Connect one from your dashboard.");
+          setErrorStatus(404);
+        } catch (err) {
+          if (cancelled) return;
+          setError(err?.message || "Failed to load repositories.");
+          setErrorStatus(err?.status ?? null);
+        } finally {
+          if (!cancelled) setLoading(false);
+        }
+        return;
+      }
+
+      try {
+        const data = await reposApi.getById(repoId);
+        if (cancelled) return;
+        const fetched = data?.repository || null;
+        if (!fetched) {
+          setRepository(null);
+          setError("Repository not found.");
+          setErrorStatus(404);
+        } else {
+          setRepository(fetched);
+        }
+      } catch (err) {
+        if (cancelled) return;
+        setRepository(null);
+        setError(err?.message || "Failed to load repository details.");
+        setErrorStatus(err?.status ?? null);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+
+    run();
+    return () => {
+      cancelled = true;
+    };
+  }, [repoId, navigate]);
+
+  const activeRepo =
+    repository && (!repoId || repository.id === repoId) ? repository : null;
+
+  const isIndexingActive =
+    activeRepo?.status === "PENDING" || activeRepo?.status === "INDEXING";
+
+  useEffect(() => {
+    if (!isIndexingActive || !repoId) return undefined;
+    const interval = setInterval(() => {
+      fetchRepository({ silent: true });
+    }, 4000);
+    return () => clearInterval(interval);
+  }, [isIndexingActive, repoId, fetchRepository]);
+
+  const handleRetryIndex = async () => {
+    if (!activeRepo || retryingIndex) return;
+    setRetryingIndex(true);
+    try {
+      await reposApi.indexRepo({
+        fullName: activeRepo.fullName,
+        branch: activeRepo.defaultBranch,
+      });
+      showToast(`Re-indexing queued for ${activeRepo.fullName}`, "success");
+      await fetchRepository({ silent: true });
+    } catch (err) {
+      showToast(err?.message || "Failed to queue repository re-indexing.", "error");
+    } finally {
+      setRetryingIndex(false);
+    }
   };
 
-  const toggleFolder = (name) => {
-    setExpandedFolders((prev) => ({ ...prev, [name]: !prev[name] }));
-  };
+  const statusMeta = activeRepo
+    ? STATUS_META[activeRepo.status] || STATUS_META.PENDING
+    : null;
+  const indexingMeta = activeRepo ? getIndexingPanelMeta(activeRepo) : null;
+  const headerTimestamp = activeRepo
+    ? activeRepo.lastIndexedAt
+      ? `Synced ${formatRelativeTime(activeRepo.lastIndexedAt)}`
+      : formatRelativeTime(activeRepo.updatedAt)
+      ? `Updated ${formatRelativeTime(activeRepo.updatedAt)}`
+      : null
+    : null;
 
-  const handleCopyDoc = () => {
-    setCopied(true);
-    showToast("Documentation copied as Markdown");
-    setTimeout(() => setCopied(false), 1500);
-  };
+  const selectorRepos =
+    workspaceRepos.length > 0
+      ? workspaceRepos
+      : activeRepo
+      ? [activeRepo]
+      : [];
 
   return (
     <AppShell
       mode="workspace"
-      repoId={repoId}
-      branch={branch}
+      repoId={repoId || ""}
+      repoName={activeRepo?.name || (loading ? "Loading..." : "Repository")}
+      repoOwner={activeRepo?.owner || ""}
+      branch={activeRepo?.defaultBranch || ""}
+      workspaceRepos={selectorRepos}
       breadcrumbs={[
         { label: "Repositories", to: "/dashboard" },
-        { label: repoId, to: `/repos/${repoId}`, mono: true },
+        ...(activeRepo
+          ? [{ label: activeRepo.fullName, to: `/repos/${activeRepo.id}`, mono: true }]
+          : repoId
+          ? [{ label: repoId, mono: true }]
+          : []),
         { label: "Overview" },
       ]}
       headerActions={
-        <>
-          <DropdownMenu
-            menuWidthClass="w-40"
-            selectedValue={branch}
-            items={[
-              { value: "main", label: "main", mono: true },
-              { value: "staging", label: "staging", mono: true },
-              { value: "dev", label: "dev", mono: true },
-            ]}
-            onSelect={(item) => {
-              setBranch(item.value);
-              showToast(`Switched branch to ${item.value}`);
-            }}
-            trigger={({ open }) => (
-              <button
-                type="button"
-                aria-haspopup="true"
-                aria-expanded={open}
-                className="inline-flex items-center gap-xs px-sm py-xs bg-background border border-border rounded hover:bg-surface-secondary font-code text-code-sm text-on-surface transition-colors duration-state-change"
+        activeRepo ? (
+          <>
+            <span className="inline-flex items-center gap-xs px-sm py-xs bg-background border border-border rounded font-code text-code-sm text-on-surface">
+              <Icon name="account_tree" className="text-[15px] text-primary" />
+              <span>{activeRepo.defaultBranch}</span>
+            </span>
+
+            {headerTimestamp && (
+              <span
+                title={formatDateTime(activeRepo.lastIndexedAt || activeRepo.updatedAt) || undefined}
+                className="hidden sm:inline font-body text-body-sm text-text-secondary"
               >
-                <Icon name="account_tree" className="text-[15px] text-primary" />
-                <span>{branch}</span>
-                <Icon name="expand_more" className="text-[15px] text-text-secondary" />
-              </button>
+                {headerTimestamp}
+              </span>
             )}
-          />
 
-          <span className="hidden sm:inline font-body text-body-sm text-text-secondary">
-            Synced 2h ago
-          </span>
+            <StatusBadge variant={statusMeta.badge}>{statusMeta.label}</StatusBadge>
 
-          <StatusBadge variant="success">Synced</StatusBadge>
-
-          <DropdownMenu
-            menuWidthClass="w-48"
-            items={[
-              { value: "markdown", label: "Export Markdown", shortcut: "⌘M" },
-              { value: "pdf", label: "Export PDF", shortcut: "⌘P" },
-            ]}
-            onSelect={(item) => showToast(`Preparing ${item.label}...`)}
-            trigger={({ open }) => (
-              <button
-                type="button"
-                aria-haspopup="true"
-                aria-expanded={open}
-                className="inline-flex items-center gap-xs px-md py-xs bg-surface text-on-surface border border-border rounded hover:bg-surface-secondary font-label text-label-md transition-colors duration-state-change"
-              >
-                <Icon name="download" className="text-[15px] text-text-secondary" />
-                <span>Export</span>
-                <Icon name="expand_more" className="text-[15px] text-text-secondary" />
-              </button>
-            )}
-          />
-        </>
+            <Button
+              variant="secondary"
+              size="xs"
+              disabled={refreshing}
+              onClick={() => fetchRepository({ silent: true, showSuccessToast: true })}
+              title="Refresh repository details"
+            >
+              <Icon name="refresh" className="text-[15px]" />
+              <span>{refreshing ? "Refreshing..." : "Refresh"}</span>
+            </Button>
+          </>
+        ) : null
       }
     >
       <div className="max-w-6xl w-full mx-auto px-md md:px-xl py-lg flex flex-col gap-lg">
-        {/* Repository Overview Header */}
-        <section className="flex flex-col md:flex-row md:items-end justify-between gap-md">
-          <div>
-            <h1 className="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface">
-              {repoId}
-            </h1>
-            <p className="font-body text-body-md text-text-secondary mt-xs">
-              Your repository, understood.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-md font-body text-body-sm text-text-secondary">
-            <span className="inline-flex items-center gap-xs">
-              <Icon name="corporate_fare" className="text-[16px] text-primary" />
-              <span className="font-code text-code-sm text-on-surface">acme-labs</span>
-            </span>
-            <span aria-hidden="true" className="text-border">·</span>
-            <span className="inline-flex items-center gap-xs">
-              <Icon name="account_tree" className="text-[16px]" />
-              <span className="font-code text-code-sm text-on-surface">{branch}</span>
-            </span>
-            <span aria-hidden="true" className="text-border">·</span>
-            <span>Updated 2 hours ago</span>
-          </div>
-        </section>
-
-        {/* Indexing Status Panel */}
-        <Card as="section" variant="elevated" className="p-md flex flex-col gap-sm">
-          <div className="flex items-start justify-between gap-md">
-            <div className="flex items-center gap-sm">
-              <div className="w-8 h-8 rounded bg-surface-secondary border border-border flex items-center justify-center text-primary shrink-0">
-                <Icon name="auto_awesome" className="text-[18px]" />
+        {loading ? (
+          <div aria-label="Loading repository workspace" className="flex flex-col gap-lg animate-pulse">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-md">
+              <div className="flex flex-col gap-xs">
+                <div className="h-8 w-56 bg-surface-secondary rounded-sm" />
+                <div className="h-4 w-44 bg-surface-secondary rounded-sm" />
               </div>
-              <div>
-                <h2 className="font-title text-title-md text-on-surface">
-                  Repository indexed
-                </h2>
-                <p className="font-body text-body-sm text-text-secondary">
-                  142 files understood across 8 directories.
-                </p>
-              </div>
-            </div>
-            <span className="font-label text-label-md text-on-surface tabular-nums">
-              100%
-            </span>
-          </div>
-          <div className="w-full h-1.5 bg-surface-secondary rounded-full overflow-hidden">
-            <div className="h-full bg-primary rounded-full w-full" />
-          </div>
-          <div className="flex items-center justify-between font-body text-body-sm text-text-secondary pt-xs">
-            <span className="inline-flex items-center gap-xs">
-              <Icon name="check_circle" className="text-[15px] text-success" />
-              Up to date with <span className="font-code text-code-sm text-on-surface">{branch}</span>
-            </span>
-            <span>Updated 2 hours ago</span>
-          </div>
-        </Card>
-
-        {/* File Explorer & AI Documentation Split */}
-        <section className="grid grid-cols-1 lg:grid-cols-12 gap-md items-start">
-          <Card as="aside" variant="plain" className="lg:col-span-5 p-md flex flex-col gap-md">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-xs">
-                <Icon name="folder" className="text-[16px] text-on-surface" />
-                <h2 className="font-label text-label-lg text-on-surface">File explorer</h2>
-              </div>
-              <span className="font-label text-label-md text-text-secondary tabular-nums">
-                142 files
-              </span>
+              <div className="h-4 w-64 bg-surface-secondary rounded-sm" />
             </div>
 
-            <SearchInput
-              value={fileSearch}
-              onChange={setFileSearch}
-              placeholder="Search files & symbols"
-              shortcut="⌘ K"
-              surface="background"
-            />
-
-            <div className="lg:max-h-[460px] overflow-y-auto pr-xs">
-              <ul className="flex flex-col gap-xs font-body text-body-sm">
-                <li>
-                  <button
-                    type="button"
-                    onClick={() => toggleFolder("src")}
-                    aria-expanded={expandedFolders.src}
-                    className="w-full flex items-center gap-xs px-xs py-xs text-on-surface hover:bg-surface-secondary/50 rounded-sm text-left"
-                  >
-                    <Icon
-                      name={expandedFolders.src ? "keyboard_arrow_down" : "chevron_right"}
-                      className="text-[15px] text-text-secondary"
-                    />
-                    <Icon name="folder_open" className="text-[15px] text-sage" />
-                    <span className="font-label text-label-md">src</span>
-                  </button>
-
-                  {expandedFolders.src && (
-                    <ul className="pl-md flex flex-col gap-xs mt-xs">
-                      {FILE_FOLDERS.map((folder) => {
-                        const visibleFiles = folder.files.filter(
-                          (file) => !query || file.name.toLowerCase().includes(query)
-                        );
-                        if (query && visibleFiles.length === 0) {
-                          return null;
-                        }
-                        return (
-                          <li key={folder.name}>
-                            <button
-                              type="button"
-                              onClick={() => toggleFolder(folder.name)}
-                              aria-expanded={expandedFolders[folder.name]}
-                              className="w-full flex items-center gap-xs px-xs py-xs text-text-secondary hover:bg-surface-secondary/50 rounded-sm text-left"
-                            >
-                              <Icon
-                                name={
-                                  expandedFolders[folder.name]
-                                    ? "keyboard_arrow_down"
-                                    : "chevron_right"
-                                }
-                                className="text-[15px]"
-                              />
-                              <Icon name="folder" className="text-[15px] text-sage" />
-                              <span>{folder.name}</span>
-                            </button>
-
-                            {expandedFolders[folder.name] && (
-                              <ul className="pl-md flex flex-col gap-xs mt-xs">
-                                {visibleFiles.map((file) => {
-                                  const isActive = selectedDocKey === file.key;
-                                  return (
-                                    <li key={file.key}>
-                                      <button
-                                        type="button"
-                                        onClick={() => setSelectedDocKey(file.key)}
-                                        className={`w-full flex items-center justify-between px-sm py-xs rounded-sm text-left transition-colors duration-state-change ${
-                                          isActive
-                                            ? "bg-surface-secondary text-on-surface"
-                                            : "text-text-secondary hover:bg-surface-secondary/60"
-                                        }`}
-                                      >
-                                        <span className="inline-flex items-center gap-xs">
-                                          <Icon
-                                            name="description"
-                                            className={`text-[15px] ${isActive ? "text-primary" : ""}`}
-                                          />
-                                          <span>{file.name}</span>
-                                        </span>
-                                        <span className="font-code text-code-sm text-text-secondary">
-                                          {file.tag}
-                                        </span>
-                                      </button>
-                                    </li>
-                                  );
-                                })}
-                              </ul>
-                            )}
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  )}
-                </li>
-
-                {(!query || "package.json".includes(query)) && (
-                  <li>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedDocKey("package")}
-                      className={`w-full flex items-center justify-between px-sm py-xs rounded-sm text-left transition-colors duration-state-change ${
-                        selectedDocKey === "package"
-                          ? "bg-surface-secondary text-on-surface"
-                          : "text-text-secondary hover:bg-surface-secondary/60"
-                      }`}
-                    >
-                      <span className="inline-flex items-center gap-xs">
-                        <Icon name="settings" className="text-[15px]" />
-                        <span>package.json</span>
-                      </span>
-                      <span className="font-code text-code-sm text-text-secondary">config</span>
-                    </button>
-                  </li>
-                )}
-              </ul>
-            </div>
-          </Card>
-
-          <Card as="article" variant="plain" className="lg:col-span-7 p-md md:p-lg flex flex-col gap-md">
-            <div className="flex items-center justify-between pb-sm border-b border-border">
-              <div className="flex items-center gap-xs">
-                <Icon name="auto_awesome" className="text-[16px] text-primary" />
-                <span className="font-label text-label-lg text-on-surface">
-                  AI documentation
-                </span>
+            <Card variant="elevated" className="p-md flex flex-col gap-sm">
+              <div className="flex items-center gap-sm">
+                <div className="w-8 h-8 rounded bg-surface-secondary" />
+                <div className="flex flex-col gap-xs">
+                  <div className="h-4 w-40 bg-surface-secondary rounded-sm" />
+                  <div className="h-3.5 w-64 bg-surface-secondary rounded-sm" />
+                </div>
               </div>
-              <Button variant="secondary" size="xs" onClick={handleCopyDoc}>
-                <Icon name="content_copy" className="text-[14px] text-text-secondary" />
-                <span>{copied ? "Copied" : "Copy"}</span>
+              <div className="w-full h-1.5 bg-surface-secondary rounded-full" />
+              <div className="h-3.5 w-48 bg-surface-secondary rounded-sm" />
+            </Card>
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-md">
+              <Card variant="plain" className="lg:col-span-5 p-md h-64" />
+              <Card variant="plain" className="lg:col-span-7 p-md h-64" />
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-md">
+              <Card variant="plain" className="p-md h-24" />
+              <Card variant="plain" className="p-md h-24" />
+              <Card variant="plain" className="p-md h-24" />
+            </div>
+          </div>
+        ) : error || !activeRepo ? (
+          <Card variant="elevated" className="p-2xl flex flex-col items-center text-center gap-md">
+            <div className="w-12 h-12 rounded-full bg-error-container border border-error/30 flex items-center justify-center text-error">
+              <Icon
+                name={errorStatus === 404 ? "folder_off" : "error"}
+                className="text-[24px]"
+              />
+            </div>
+            <div className="max-w-md flex flex-col gap-xs">
+              <h1 className="font-headline text-headline-md text-on-surface">
+                {errorStatus === 404
+                  ? "Repository not found"
+                  : errorStatus === 401
+                  ? "Session expired"
+                  : "Unable to load repository"}
+              </h1>
+              <p className="font-body text-body-md text-text-secondary">
+                {error || "This repository could not be found or is inaccessible."}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-sm">
+              {errorStatus === 401 ? (
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => loginWithGitHub(repoId ? `/repos/${repoId}` : "/dashboard")}
+                >
+                  <Icon name="login" className="text-[16px]" />
+                  <span>Sign in with GitHub</span>
+                </Button>
+              ) : (
+                repoId && (
+                  <Button variant="secondary" size="sm" onClick={() => fetchRepository()}>
+                    <Icon name="refresh" className="text-[16px]" />
+                    <span>Retry</span>
+                  </Button>
+                )
+              )}
+              <Button variant={errorStatus === 401 ? "secondary" : "primary"} size="sm" to="/dashboard">
+                <Icon name="arrow_back" className="text-[16px]" />
+                <span>Back to dashboard</span>
               </Button>
             </div>
-
-            <div className="lg:max-h-[400px] overflow-y-auto pr-xs flex flex-col gap-md">
-              <div className="flex flex-col gap-xs">
-                <div className="flex flex-wrap items-center gap-xs">
-                  <span className="font-label text-label-sm uppercase text-primary">
-                    {activeDoc.category}
-                  </span>
-                  <span aria-hidden="true" className="text-text-secondary">·</span>
-                  <span className="font-code text-code-sm text-text-secondary">
-                    {activeDoc.path}
-                  </span>
+          </Card>
+        ) : (
+          <>
+            {/* Repository Overview Header */}
+            <section className="flex flex-col md:flex-row md:items-end justify-between gap-md">
+              <div>
+                <div className="flex items-center gap-sm flex-wrap">
+                  <h1 className="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface">
+                    {activeRepo.name}
+                  </h1>
+                  {typeof activeRepo.isPrivate === "boolean" && (
+                    <span className="px-sm py-0.5 rounded-full bg-surface-secondary border border-border font-label text-label-md text-text-secondary">
+                      {activeRepo.isPrivate ? "Private" : "Public"}
+                    </span>
+                  )}
                 </div>
-                <h2 className="font-headline text-headline-md text-on-surface">
-                  {activeDoc.title}
-                </h2>
-                <p className="font-body text-body-md text-text-secondary">{activeDoc.desc}</p>
+                <p className="font-code text-code-sm text-text-secondary mt-xs">
+                  {activeRepo.fullName}
+                </p>
               </div>
 
-              <div className="flex flex-col gap-xs pt-xs border-t border-border">
-                <div className="font-code text-code-md text-on-surface flex items-center gap-xs">
-                  <span className="text-primary">&gt;_</span>
-                  <span>{activeDoc.fn}</span>
-                </div>
-                <p className="font-body text-body-sm text-text-secondary">{activeDoc.fnExp}</p>
-                <pre className="bg-surface-secondary border border-border rounded p-md font-code text-code-sm text-on-surface overflow-x-auto">
-                  {activeDoc.code}
-                </pre>
-              </div>
-
-              <div className="flex flex-col gap-xs pt-xs border-t border-border">
-                <span className="font-label text-label-sm uppercase text-text-secondary">
-                  DEPENDENCIES &amp; CALLERS
+              <div className="flex flex-wrap items-center gap-md font-body text-body-sm text-text-secondary">
+                <span className="inline-flex items-center gap-xs">
+                  <Icon name="corporate_fare" className="text-[16px] text-primary" />
+                  <span className="font-code text-code-sm text-on-surface">
+                    {activeRepo.owner}
+                  </span>
                 </span>
-                <p className="font-body text-body-sm text-text-secondary">{activeDoc.callers}</p>
+                <span aria-hidden="true" className="text-border">·</span>
+                <span className="inline-flex items-center gap-xs">
+                  <Icon name="account_tree" className="text-[16px]" />
+                  <span className="font-code text-code-sm text-on-surface">
+                    {activeRepo.defaultBranch}
+                  </span>
+                </span>
+                {activeRepo.lastCommitSha && (
+                  <>
+                    <span aria-hidden="true" className="text-border">·</span>
+                    <span
+                      title={`Commit ${activeRepo.lastCommitSha}`}
+                      className="inline-flex items-center gap-xs font-code text-code-sm text-on-surface"
+                    >
+                      <Icon name="commit" className="text-[16px] text-text-secondary" />
+                      {activeRepo.lastCommitSha.slice(0, 7)}
+                    </span>
+                  </>
+                )}
+                {headerTimestamp && (
+                  <>
+                    <span aria-hidden="true" className="text-border">·</span>
+                    <span>{headerTimestamp}</span>
+                  </>
+                )}
               </div>
-            </div>
+            </section>
 
-            <footer className="flex items-center justify-between pt-sm border-t border-border font-body text-body-sm text-text-secondary">
-              <span className="inline-flex items-center gap-xs">
-                <Icon name="auto_awesome" className="text-[14px] text-sage" />
-                Generated from your code
-              </span>
-              <span>Updated on latest commit</span>
-            </footer>
-          </Card>
-        </section>
-
-        {/* Intelligence Summary Cards */}
-        <section className="grid grid-cols-1 md:grid-cols-3 gap-md">
-          <Card variant="plain" className="p-md flex flex-col gap-xs">
-            <span className="font-label text-label-sm uppercase text-text-secondary">
-              REPOSITORY SUMMARY
-            </span>
-            <p className="font-title text-title-md text-on-surface">TypeScript · Next.js</p>
-            <p className="font-body text-body-sm text-text-secondary">
-              78% TypeScript · 18% TSX · 4% Config
-            </p>
-          </Card>
-
-          <Card variant="plain" className="p-md flex flex-col gap-xs">
-            <span className="font-label text-label-sm uppercase text-text-secondary">
-              DOCUMENTATION COVERAGE
-            </span>
-            <p className="font-title text-title-md text-on-surface tabular-nums">
-              96% documented
-            </p>
-            <p className="font-body text-body-sm text-text-secondary tabular-nums">
-              136 of 142 files have AI summaries
-            </p>
-          </Card>
-
-          <Card variant="plain" className="p-md flex flex-col gap-xs">
-            <span className="font-label text-label-sm uppercase text-text-secondary">
-              RECENTLY UPDATED FILES
-            </span>
-            <div className="flex flex-wrap gap-xs pt-xs">
-              {[
-                { key: "auth", label: "auth.ts" },
-                { key: "middleware", label: "middleware.ts" },
-                { key: "button", label: "Button.tsx" },
-              ].map((chip) => {
-                const isSelected = selectedDocKey === chip.key;
-                return (
-                  <button
-                    key={chip.key}
-                    type="button"
-                    onClick={() => setSelectedDocKey(chip.key)}
-                    className={`px-sm py-0.5 rounded-sm bg-surface-secondary border hover:border-primary font-code text-code-sm transition-colors ${
-                      isSelected
-                        ? "border-primary text-primary"
-                        : "border-border text-on-surface"
-                    }`}
+            {/* Indexing Status Panel */}
+            <Card as="section" variant="elevated" className="p-md flex flex-col gap-sm">
+              <div className="flex items-start justify-between gap-md flex-wrap">
+                <div className="flex items-center gap-sm min-w-0">
+                  <div
+                    className={`w-8 h-8 rounded border flex items-center justify-center shrink-0 ${indexingMeta.iconBox}`}
                   >
-                    {chip.label}
-                  </button>
-                );
-              })}
-            </div>
-          </Card>
-        </section>
+                    <Icon name={indexingMeta.icon} className="text-[18px]" />
+                  </div>
+                  <div className="min-w-0">
+                    <h2 className="font-title text-title-md text-on-surface">
+                      {indexingMeta.title}
+                    </h2>
+                    <p
+                      className={`font-body text-body-sm ${
+                        activeRepo.status === "FAILED"
+                          ? "text-error"
+                          : "text-text-secondary"
+                      }`}
+                    >
+                      {indexingMeta.description}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-sm shrink-0">
+                  {activeRepo.status === "FAILED" && (
+                    <Button
+                      variant="secondary"
+                      size="xs"
+                      disabled={retryingIndex}
+                      onClick={handleRetryIndex}
+                    >
+                      <Icon name="refresh" className="text-[14px]" />
+                      <span>{retryingIndex ? "Queuing..." : "Retry indexing"}</span>
+                    </Button>
+                  )}
+                  <StatusBadge variant={statusMeta.badge}>{statusMeta.label}</StatusBadge>
+                </div>
+              </div>
+
+              <div className="w-full h-1.5 bg-surface-secondary rounded-full overflow-hidden">
+                {activeRepo.status === "READY" ? (
+                  <div className="h-full bg-primary rounded-full w-full" />
+                ) : activeRepo.status === "FAILED" ? (
+                  <div className="h-full bg-error/40 rounded-full w-full" />
+                ) : (
+                  <div
+                    className={`h-full bg-sage rounded-full animate-pulse ${
+                      activeRepo.status === "INDEXING" ? "w-2/3" : "w-1/4"
+                    }`}
+                  />
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-sm font-body text-body-sm text-text-secondary pt-xs">
+                <span className="inline-flex items-center gap-xs">
+                  <Icon
+                    name={
+                      activeRepo.status === "READY"
+                        ? "check_circle"
+                        : activeRepo.status === "FAILED"
+                        ? "error"
+                        : "schedule"
+                    }
+                    className={`text-[15px] ${
+                      activeRepo.status === "READY"
+                        ? "text-success"
+                        : activeRepo.status === "FAILED"
+                        ? "text-error"
+                        : "text-primary"
+                    }`}
+                  />
+                  <span>
+                    Branch{" "}
+                    <span className="font-code text-code-sm text-on-surface">
+                      {activeRepo.defaultBranch}
+                    </span>
+                    {activeRepo.lastCommitSha && (
+                      <>
+                        {" "}
+                        · Commit{" "}
+                        <span
+                          title={activeRepo.lastCommitSha}
+                          className="font-code text-code-sm text-on-surface"
+                        >
+                          {activeRepo.lastCommitSha.slice(0, 7)}
+                        </span>
+                      </>
+                    )}
+                  </span>
+                </span>
+                <span className="tabular-nums">
+                  {activeRepo.lastIndexedAt
+                    ? `Last indexed ${formatDateTime(activeRepo.lastIndexedAt)}`
+                    : `Updated ${formatDateTime(activeRepo.updatedAt) || "—"}`}
+                </span>
+              </div>
+            </Card>
+
+            {/* File Explorer & Workspace Overview Split */}
+            <section className="grid grid-cols-1 lg:grid-cols-12 gap-md items-start">
+              {/* Static Placeholder Clearly Separated From Live Backend Data */}
+              <Card
+                as="aside"
+                variant="plain"
+                className="lg:col-span-5 p-md flex flex-col gap-md"
+              >
+                <div className="flex items-center justify-between gap-sm pb-sm border-b border-border">
+                  <div className="flex items-center gap-xs">
+                    <Icon name="folder" className="text-[16px] text-on-surface" />
+                    <h2 className="font-label text-label-lg text-on-surface">
+                      File explorer
+                    </h2>
+                  </div>
+                  <span className="font-label text-label-md text-text-secondary tabular-nums">
+                    {activeRepo.fileCount} files indexed
+                  </span>
+                </div>
+
+                <div className="p-md rounded bg-background border border-dashed border-border flex flex-col gap-sm">
+                  <div className="flex items-center justify-between gap-xs">
+                    <span className="font-label text-label-sm uppercase text-text-secondary">
+                      INDEXED FILES PREVIEW
+                    </span>
+                    <span className="px-xs py-0.5 rounded-full bg-surface-secondary border border-border font-label text-label-sm text-text-secondary">
+                      Deferred
+                    </span>
+                  </div>
+                  <p className="font-body text-body-sm text-text-secondary">
+                    No repository file-tree endpoint is available yet.{" "}
+                    <span className="font-code text-code-sm text-on-surface">
+                      {activeRepo.fullName}
+                    </span>{" "}
+                    has{" "}
+                    <span className="font-label text-on-surface tabular-nums">
+                      {activeRepo.fileCount}
+                    </span>{" "}
+                    indexed files across{" "}
+                    <span className="font-label text-on-surface tabular-nums">
+                      {activeRepo.chunkCount}
+                    </span>{" "}
+                    chunks.
+                  </p>
+                  <div className="pt-xs">
+                    <Button
+                      to={`/repos/${activeRepo.id}/files`}
+                      variant="secondary"
+                      size="xs"
+                    >
+                      <Icon name="folder_open" className="text-[14px]" />
+                      <span>Indexed files section</span>
+                    </Button>
+                  </div>
+                </div>
+              </Card>
+
+              {/* Workspace Sections & Available Backend Metadata */}
+              <Card
+                as="article"
+                variant="plain"
+                className="lg:col-span-7 p-md md:p-lg flex flex-col gap-md"
+              >
+                <div className="flex items-center justify-between pb-sm border-b border-border">
+                  <div className="flex items-center gap-xs">
+                    <Icon name="auto_awesome" className="text-[16px] text-primary" />
+                    <span className="font-label text-label-lg text-on-surface">
+                      Workspace sections
+                    </span>
+                  </div>
+                  <span className="font-code text-code-sm text-text-secondary">
+                    {activeRepo.id}
+                  </span>
+                </div>
+
+                <div className="flex flex-col gap-sm">
+                  <h2 className="font-headline text-headline-md text-on-surface">
+                    {activeRepo.fullName}
+                  </h2>
+                  <p className="font-body text-body-md text-text-secondary">
+                    Repository overview is connected to live workspace metadata. Dedicated Wiki, Ask Repository, Indexed Files, and Index History views preserve this repository route for upcoming phases.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-sm pt-xs border-t border-border">
+                  <div className="p-sm rounded bg-background border border-border flex flex-col gap-xs">
+                    <span className="font-label text-label-sm uppercase text-text-secondary">
+                      WIKI PAGES AVAILABLE
+                    </span>
+                    <span className="font-title text-title-md text-on-surface tabular-nums">
+                      {Array.isArray(activeRepo.wikiPages)
+                        ? `${activeRepo.wikiPages.length} ${
+                            activeRepo.wikiPages.length === 1 ? "page" : "pages"
+                          }`
+                        : "0 pages"}
+                    </span>
+                    <Button
+                      to={`/repos/${activeRepo.id}/wiki`}
+                      variant="secondary"
+                      size="xs"
+                      className="self-start mt-xs"
+                    >
+                      <Icon name="auto_stories" className="text-[14px]" />
+                      <span>Open Wiki</span>
+                    </Button>
+                  </div>
+
+                  <div className="p-sm rounded bg-background border border-border flex flex-col gap-xs">
+                    <span className="font-label text-label-sm uppercase text-text-secondary">
+                      CHAT SESSIONS
+                    </span>
+                    <span className="font-title text-title-md text-on-surface tabular-nums">
+                      {Array.isArray(activeRepo.chatSessions)
+                        ? `${activeRepo.chatSessions.length} ${
+                            activeRepo.chatSessions.length === 1 ? "session" : "sessions"
+                          }`
+                        : "0 sessions"}
+                    </span>
+                    <Button
+                      to={`/repos/${activeRepo.id}/ask`}
+                      variant="secondary"
+                      size="xs"
+                      className="self-start mt-xs"
+                    >
+                      <Icon name="chat_bubble_outline" className="text-[14px]" />
+                      <span>Ask Repository</span>
+                    </Button>
+                  </div>
+                </div>
+              </Card>
+            </section>
+
+            {/* Repository Metadata Summary Cards */}
+            <section className="grid grid-cols-1 md:grid-cols-3 gap-md">
+              <Card variant="plain" className="p-md flex flex-col gap-xs">
+                <span className="font-label text-label-sm uppercase text-text-secondary">
+                  REPOSITORY IDENTITY
+                </span>
+                <p className="font-title text-title-md text-on-surface truncate">
+                  {activeRepo.fullName}
+                </p>
+                <p className="font-body text-body-sm text-text-secondary">
+                  {activeRepo.isPrivate ? "Private" : "Public"} · Branch{" "}
+                  <span className="font-code text-code-sm text-on-surface">
+                    {activeRepo.defaultBranch}
+                  </span>
+                </p>
+              </Card>
+
+              <Card variant="plain" className="p-md flex flex-col gap-xs">
+                <span className="font-label text-label-sm uppercase text-text-secondary">
+                  INDEXING METRICS
+                </span>
+                <p className="font-title text-title-md text-on-surface tabular-nums">
+                  {activeRepo.fileCount} files · {activeRepo.chunkCount} chunks
+                </p>
+                <p className="font-body text-body-sm text-text-secondary truncate">
+                  {activeRepo.lastCommitSha ? (
+                    <>
+                      Last commit{" "}
+                      <span
+                        title={activeRepo.lastCommitSha}
+                        className="font-code text-code-sm text-on-surface"
+                      >
+                        {activeRepo.lastCommitSha.slice(0, 7)}
+                      </span>
+                    </>
+                  ) : (
+                    "No commit SHA recorded yet"
+                  )}
+                </p>
+              </Card>
+
+              <Card variant="plain" className="p-md flex flex-col gap-xs">
+                <span className="font-label text-label-sm uppercase text-text-secondary">
+                  INDEXING TIMELINE
+                </span>
+                <p className="font-title text-title-md text-on-surface">
+                  {activeRepo.lastIndexedAt
+                    ? formatRelativeTime(activeRepo.lastIndexedAt)
+                    : "Not indexed yet"}
+                </p>
+                <p className="font-body text-body-sm text-text-secondary">
+                  {activeRepo.lastIndexedAt
+                    ? formatDateTime(activeRepo.lastIndexedAt)
+                    : `Updated ${formatDateTime(activeRepo.updatedAt) || "—"}`}
+                </p>
+              </Card>
+            </section>
+          </>
+        )}
       </div>
 
-      <Toast message={toastMsg} onDismiss={() => setToastMsg("")} />
+      <Toast
+        message={toast.message}
+        variant={toast.variant}
+        onDismiss={() => setToast({ message: "", variant: "success" })}
+      />
     </AppShell>
   );
 }

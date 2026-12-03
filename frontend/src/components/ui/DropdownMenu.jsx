@@ -43,16 +43,22 @@ export function DropdownMenu({
         >
           {items.map((item) => {
             const isSelected = selectedValue !== undefined && item.value === selectedValue;
+            const isDisabled = Boolean(item.disabled);
             return (
               <li key={item.value} role="menuitem">
                 <button
                   type="button"
+                  disabled={isDisabled}
+                  title={item.title}
                   onClick={() => {
+                    if (isDisabled) return;
                     onSelect?.(item);
                     setOpen(false);
                   }}
-                  className={`w-full flex items-center justify-between px-sm py-xs rounded-sm font-label text-label-md text-left transition-colors duration-state-change ${
-                    isSelected
+                  className={`w-full flex items-center justify-between gap-sm px-sm py-xs rounded-sm font-label text-label-md text-left transition-colors duration-state-change ${
+                    isDisabled
+                      ? "opacity-50 cursor-not-allowed text-text-secondary"
+                      : isSelected
                       ? "bg-surface-secondary text-on-surface"
                       : "text-text-secondary hover:bg-surface-secondary hover:text-on-surface"
                   }`}
