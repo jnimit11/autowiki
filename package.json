@@ -1,0 +1,26 @@
+{
+  "name": "autowiki",
+  "version": "1.0.0",
+  "description": "Every repo has a story. Get the whole picture.",
+  "main": "index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "nodemon src/index.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jnimit11/autowiki.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/jnimit11/autowiki/issues"
+  },
+  "homepage": "https://github.com/jnimit11/autowiki#readme",
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0"
+  }
+}
