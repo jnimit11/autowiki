@@ -2,7 +2,35 @@
 
 > Every repo has a story. Get the whole picture.
 
-AutoWiki is a full-stack GitHub repository intelligence platform that indexes public repositories into vector search, generates structured multi-page Markdown documentation, and provides repository-aware RAG Q&A with cited source file paths.
+**Live Demo:** [frontend-gold-omega-vsd3v6j8pa.vercel.app](https://frontend-gold-omega-vsd3v6j8pa.vercel.app)
+
+AutoWiki is a full-stack GitHub repository intelligence platform that indexes **public** repositories into vector search, generates structured multi-page Markdown documentation, and provides repository-aware RAG Q&A with cited source file paths.
+
+---
+
+## Screenshots
+
+![AutoWiki Landing Page](./assets/screenshots/landing-page.png)
+
+---
+
+## Problem Statement & Why It Matters
+
+Onboarding onto an unfamiliar codebase requires tracing entry points, API routes, background jobs, and database schemas across dozens of files. Static READMEs drift quickly as code changes, and generic LLM chats hallucinate file paths when they lack repository-grounded context.
+
+AutoWiki solves this by building a durable, repeatable pipeline that fetches a repository's actual source files, indexes 768-dimensional code embeddings into isolated Pinecone namespaces, generates structured Markdown documentation, and answers questions with verified retrieved file path citations.
+
+---
+
+## Key Engineering Decisions
+
+| Decision | Choice | Rationale (Grounded in Code) |
+| :--- | :--- | :--- |
+| **Background orchestration** | Inngest 4 (4-checkpoint workflow) | Decouples slow GitHub fetches, embedding batches, and wiki generation from HTTP requests while providing step-level retries and `RetryInfo` backoff for Gemini rate limits. |
+| **Relational + Vector split** | PostgreSQL (Prisma 7) + Pinecone | PostgreSQL handles relational auth, sessions, repositories, wiki pages, chats, and webhook replay protection; Pinecone isolates 768-dim code vectors per repository namespace. |
+| **Token security** | AES-256-GCM + HTTP-only hashed cookies | GitHub OAuth access tokens are encrypted at rest server-side and never exposed to the browser; sessions use HTTP-only cookies validated via SHA-256 hash lookup. |
+| **Webhook safety** | Raw-body HMAC-SHA256 + `WebhookDelivery` table | Verifies `x-hub-signature-256` against exact raw bytes and enforces durable replay protection with stale-lease recovery in PostgreSQL. |
+| **Prompt-injection boundaries** | Delimited untrusted-data blocks | Isolates repository trees, code chunks, and user questions in `src/lib/rag.js` to reduce prompt injection risk during wiki generation and RAG chat. |
 
 ---
 
@@ -332,3 +360,10 @@ All `/api/github/*` and `/api/repos/*` endpoints require a valid HTTP-only `auto
 - **Inngest Cloud:** Remove `INNGEST_DEV=1` and configure `INNGEST_SIGNING_KEY` and `INNGEST_EVENT_KEY` in production (`assertProductionInngestConfig` fails startup if misconfigured), pointing your Inngest app endpoint to `https://<api-domain>/api/inngest`.
 - **Frontend Hosting & Reverse Proxies:** Express serves API routes only (`frontend/dist` is not served by `src/index.js`). Host `frontend/dist` behind the same domain/reverse proxy for `/api/*`, or configure `FRONTEND_URL` CORS and `VITE_API_BASE_URL` carefully (noting `sameSite: "lax"` session cookies require a shared parent site or same-origin proxy).
 - **Rate Limiting Scope:** Express enforces per-user (`chat`, `index`, `github`) and per-IP (`auth`, `webhook`) `express-rate-limit` policies backed by process-local `MemoryStore`. For multi-instance deployments or reverse-proxy deployments, configure Express `trust proxy` explicitly for your ingress and back limiters with a shared store such as Redis.
+
+---
+
+## Author
+
+**Nimit Jain** — Full-Stack AI Engineer | Software Developer  
+[Portfolio](https://nimitjain-portfolio.vercel.app/) · [LinkedIn](https://www.linkedin.com/in/nimit-jain11/) · [GitHub](https://github.com/jnimit11)
