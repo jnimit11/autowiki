@@ -5,8 +5,8 @@ export const DEFAULT_JSON_BODY_LIMIT = "100kb";
 export const DEFAULT_WEBHOOK_BODY_LIMIT = "1mb";
 
 /**
- * Prevents running Express in production with INNGEST_DEV=1 enabled
- * or without an INNGEST_SIGNING_KEY configured.
+ * Prevents running Express in production with INNGEST_DEV enabled
+ * or without both INNGEST_SIGNING_KEY and INNGEST_EVENT_KEY configured.
  */
 export function assertProductionInngestConfig(env = process.env) {
   const isProduction = String(env?.NODE_ENV || "").trim() === "production";
@@ -15,7 +15,7 @@ export function assertProductionInngestConfig(env = process.env) {
   }
 
   const inngestDev = String(env?.INNGEST_DEV || "").trim().toLowerCase();
-  if (inngestDev === "1" || inngestDev === "true") {
+  if (inngestDev && inngestDev !== "0" && inngestDev !== "false") {
     throw new Error(
       "Unsafe configuration: INNGEST_DEV cannot be enabled when NODE_ENV=production."
     );
@@ -27,6 +27,40 @@ export function assertProductionInngestConfig(env = process.env) {
       "Missing required configuration: INNGEST_SIGNING_KEY must be set when NODE_ENV=production."
     );
   }
+
+  const eventKey = String(env?.INNGEST_EVENT_KEY || "").trim();
+  if (!eventKey) {
+    throw new Error(
+      "Missing required configuration: INNGEST_EVENT_KEY must be set when NODE_ENV=production."
+    );
+  }
+}
+
+/**
+ * Resolves Express `trust proxy` safely: defaults to 1 proxy hop in production
+ * (Render / reverse proxies) and false locally unless explicitly configured.
+ */
+export function resolveTrustProxySetting(env = process.env) {
+  const isProduction = String(env?.NODE_ENV || "").trim() === "production";
+  const raw = env?.TRUST_PROXY;
+
+  if (raw === undefined || raw === null || String(raw).trim() === "") {
+    return isProduction ? 1 : false;
+  }
+
+  const trimmed = String(raw).trim();
+  const lower = trimmed.toLowerCase();
+  if (lower === "false" || lower === "0") {
+    return false;
+  }
+  if (lower === "true") {
+    return 1;
+  }
+  if (/^\d+$/.test(trimmed)) {
+    const hops = Number.parseInt(trimmed, 10);
+    return hops > 0 ? hops : false;
+  }
+  return trimmed;
 }
 
 /**

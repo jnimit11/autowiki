@@ -4,9 +4,11 @@ import assert from "node:assert/strict";
 // Ensure Prisma lazy client initializes safely in unit tests without touching any live DB.
 process.env.DATABASE_URL ??= "postgresql://dummy:dummy@127.0.0.1:59999/dummy";
 
-const { assertProductionInngestConfig, createErrorHandler } = await import(
-  "../src/lib/security.js"
-);
+const {
+  assertProductionInngestConfig,
+  createErrorHandler,
+  resolveTrustProxySetting,
+} = await import("../src/lib/security.js");
 const {
   MAX_CHAT_QUESTION_CHARS,
   buildBoundedChatHistory,
@@ -91,6 +93,18 @@ test("F4: rejects unsafe Inngest config in production and allows local dev confi
         NODE_ENV: "production",
         INNGEST_DEV: "1",
         INNGEST_SIGNING_KEY: "signkey-test",
+        INNGEST_EVENT_KEY: "evtkey-test",
+      }),
+    /INNGEST_DEV cannot be enabled/i
+  );
+
+  assert.throws(
+    () =>
+      assertProductionInngestConfig({
+        NODE_ENV: "production",
+        INNGEST_DEV: "http://localhost:8288",
+        INNGEST_SIGNING_KEY: "signkey-test",
+        INNGEST_EVENT_KEY: "evtkey-test",
       }),
     /INNGEST_DEV cannot be enabled/i
   );
@@ -101,14 +115,27 @@ test("F4: rejects unsafe Inngest config in production and allows local dev confi
         NODE_ENV: "production",
         INNGEST_DEV: "",
         INNGEST_SIGNING_KEY: "",
+        INNGEST_EVENT_KEY: "evtkey-test",
       }),
     /INNGEST_SIGNING_KEY must be set/i
+  );
+
+  assert.throws(
+    () =>
+      assertProductionInngestConfig({
+        NODE_ENV: "production",
+        INNGEST_DEV: "",
+        INNGEST_SIGNING_KEY: "signkey-prod-dummy",
+        INNGEST_EVENT_KEY: "",
+      }),
+    /INNGEST_EVENT_KEY must be set/i
   );
 
   assert.doesNotThrow(() =>
     assertProductionInngestConfig({
       NODE_ENV: "production",
       INNGEST_SIGNING_KEY: "signkey-prod-dummy",
+      INNGEST_EVENT_KEY: "evtkey-prod-dummy",
     })
   );
 
@@ -117,6 +144,23 @@ test("F4: rejects unsafe Inngest config in production and allows local dev confi
       NODE_ENV: "development",
       INNGEST_DEV: "1",
     })
+  );
+});
+
+test("Render proxy guard: resolves trust proxy hops safely by environment", () => {
+  assert.equal(resolveTrustProxySetting({ NODE_ENV: "development" }), false);
+  assert.equal(resolveTrustProxySetting({ NODE_ENV: "production" }), 1);
+  assert.equal(
+    resolveTrustProxySetting({ NODE_ENV: "production", TRUST_PROXY: "false" }),
+    false
+  );
+  assert.equal(
+    resolveTrustProxySetting({ NODE_ENV: "production", TRUST_PROXY: "true" }),
+    1
+  );
+  assert.equal(
+    resolveTrustProxySetting({ NODE_ENV: "development", TRUST_PROXY: "2" }),
+    2
   );
 });
 

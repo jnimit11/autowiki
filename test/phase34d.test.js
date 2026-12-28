@@ -11,6 +11,7 @@ process.env.DATABASE_URL ??= "postgresql://dummy:dummy@127.0.0.1:59999/dummy";
 const { createApp } = await import("../src/app.js");
 const { functions } = await import("../src/inngest/index.js");
 const { createWebhooksRouter } = await import("../src/routes/webhooks.js");
+const { createAuthRateLimiter } = await import("../src/lib/rateLimit.js");
 const {
     resolveFrontendCorsOrigin,
     resolveJsonBodyLimit,
@@ -137,32 +138,46 @@ test("F8 CORS: validates FRONTEND_URL strictly in production and preserves dev d
 
     // Production must fail fast on missing, malformed, wildcard, credentialed, or non-HTTP URLs
     const badProdEnvs = [
-        { NODE_ENV: "production", INNGEST_SIGNING_KEY: "signkey-test" },
-        { NODE_ENV: "production", FRONTEND_URL: "", INNGEST_SIGNING_KEY: "signkey-test" },
+        {
+            NODE_ENV: "production",
+            INNGEST_SIGNING_KEY: "signkey-test",
+            INNGEST_EVENT_KEY: "evtkey-test",
+        },
+        {
+            NODE_ENV: "production",
+            FRONTEND_URL: "",
+            INNGEST_SIGNING_KEY: "signkey-test",
+            INNGEST_EVENT_KEY: "evtkey-test",
+        },
         {
             NODE_ENV: "production",
             FRONTEND_URL: "*",
             INNGEST_SIGNING_KEY: "signkey-test",
+            INNGEST_EVENT_KEY: "evtkey-test",
         },
         {
             NODE_ENV: "production",
             FRONTEND_URL: "ftp://app.autowiki.dev",
             INNGEST_SIGNING_KEY: "signkey-test",
+            INNGEST_EVENT_KEY: "evtkey-test",
         },
         {
             NODE_ENV: "production",
             FRONTEND_URL: "javascript:alert(1)",
             INNGEST_SIGNING_KEY: "signkey-test",
+            INNGEST_EVENT_KEY: "evtkey-test",
         },
         {
             NODE_ENV: "production",
             FRONTEND_URL: "https://user:pass@app.autowiki.dev",
             INNGEST_SIGNING_KEY: "signkey-test",
+            INNGEST_EVENT_KEY: "evtkey-test",
         },
         {
             NODE_ENV: "production",
             FRONTEND_URL: "not-a-valid-url",
             INNGEST_SIGNING_KEY: "signkey-test",
+            INNGEST_EVENT_KEY: "evtkey-test",
         },
     ];
 
@@ -177,6 +192,7 @@ test("F8 Headers & CORS: applies Helmet headers, removes X-Powered-By, enforces 
             NODE_ENV: "production",
             FRONTEND_URL: "https://app.autowiki.dev/workspace",
             INNGEST_SIGNING_KEY: "signkey-prod-test",
+            INNGEST_EVENT_KEY: "evtkey-prod-test",
         },
     });
 
@@ -236,6 +252,60 @@ test("F8 Headers & CORS: applies Helmet headers, removes X-Powered-By, enforces 
         });
         assert.equal(badOriginRes.headers.get("access-control-allow-origin"), null);
         assert.equal(badOriginRes.headers.get("access-control-allow-credentials"), null);
+    });
+});
+
+test("Render proxy mode: sets trust proxy=1 in production, preserves HTTPS protocol, and isolates proxied client IPs", async () => {
+    const proxyAuthRouter = express.Router();
+    proxyAuthRouter.get(
+        "/probe",
+        createAuthRateLimiter({ windowMs: 60_000, limit: 1 }),
+        (req, res) => {
+            res.json({ ip: req.ip, protocol: req.protocol });
+        }
+    );
+
+    const prodApp = buildTestApp({
+        env: {
+            NODE_ENV: "production",
+            FRONTEND_URL: "https://app.autowiki.dev",
+            INNGEST_SIGNING_KEY: "signkey-prod-test",
+            INNGEST_EVENT_KEY: "evtkey-prod-test",
+        },
+        authHandler: proxyAuthRouter,
+    });
+    assert.equal(prodApp.get("trust proxy"), 1);
+
+    await withServer(prodApp, async (baseUrl) => {
+        const client1 = await fetch(`${baseUrl}/api/auth/probe`, {
+            headers: {
+                "X-Forwarded-For": "198.51.100.10",
+                "X-Forwarded-Proto": "https",
+            },
+        });
+        assert.equal(client1.status, 200);
+        assert.deepEqual(await client1.json(), {
+            ip: "198.51.100.10",
+            protocol: "https",
+        });
+
+        // Client 1's second request hits its own bucket (429) while Client 2 succeeds (200)
+        const client1Limited = await fetch(`${baseUrl}/api/auth/probe`, {
+            headers: { "X-Forwarded-For": "198.51.100.10" },
+        });
+        assert.equal(client1Limited.status, 429);
+
+        const client2 = await fetch(`${baseUrl}/api/auth/probe`, {
+            headers: {
+                "X-Forwarded-For": "203.0.113.25",
+                "X-Forwarded-Proto": "https",
+            },
+        });
+        assert.equal(client2.status, 200);
+        assert.deepEqual(await client2.json(), {
+            ip: "203.0.113.25",
+            protocol: "https",
+        });
     });
 });
 

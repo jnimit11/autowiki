@@ -10,6 +10,7 @@ import {
     createSecurityHeadersMiddleware,
     resolveFrontendCorsOrigin,
     resolveJsonBodyLimit,
+    resolveTrustProxySetting,
 } from "./lib/security.js";
 import authRouter from "./routes/auth.js";
 import githubRouter from "./routes/github.js";
@@ -32,9 +33,13 @@ export function createApp({
     assertProductionInngestConfig(env);
     const allowedOrigin = resolveFrontendCorsOrigin(env);
     const jsonBodyLimit = resolveJsonBodyLimit(env);
+    const trustProxy = resolveTrustProxySetting(env);
 
     const app = express();
     app.disable("x-powered-by");
+    if (trustProxy !== false) {
+        app.set("trust proxy", trustProxy);
+    }
 
     app.use(createSecurityHeadersMiddleware({ allowedOrigin, env }));
     app.use(cors(createCorsOptions(allowedOrigin)));
